@@ -16,12 +16,17 @@
  */
 import { signal, computed, html, mount, keyed } from "@orditojs/core";
 import {
+  EDGE_GRAB_PX,
   attachBrush,
   createCrossfilter,
   describeSelection,
+  dragBand,
+  hitBand,
   rangeFilter,
+  selectRange,
   svgPart,
 } from "@orditojs/charts";
+import { WORLD_PATH } from "./world.js";
 
 /* ---------------------------------------------------------------- data */
 
@@ -167,6 +172,14 @@ const hourAxis = Array.from({ length: 24 }, (_, i) =>
     : svgPart`<g></g>`,
 );
 
+// The selection area: a translucent band over the active hour range, live
+// during drags (onBrush commits at most once per frame while moving).
+const hourBand = computed(() => {
+  const sel = cf.filters()["hour"] ?? null;
+  if (sel === null || sel.kind !== "range") return [];
+  return [svgPart`<rect x=${PX + sel.lo * barW} y=${PY} width=${(sel.hi - sel.lo + 1) * barW} height=${PH} fill="var(--accent)" fill-opacity="0.16" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="1" pointer-events="none"></rect>`];
+});
+
 /* ------------------------------------------------------------ world map */
 
 const MW = 680, MH = 300;
@@ -174,6 +187,9 @@ const projX = (lon) => ((lon + 180) / 360) * MW;
 const projY = (lat) => ((90 - lat) / 180) * MH;
 
 const graticule = [];
+// Land outline base layer (Natural Earth 110m, pre-simplified into this
+// projection) — the dots need continents under them to read as a world.
+graticule.push(svgPart`<path d=${WORLD_PATH} fill="var(--hairline-strong)" fill-opacity="0.5" stroke="var(--muted)" stroke-width="0.5" stroke-opacity="0.6" stroke-linejoin="round"></path>`);
 for (let lat = -60; lat <= 60; lat += 30) {
   graticule.push(svgPart`<line x1="0" y1=${projY(lat)} x2=${MW} y2=${projY(lat)} stroke="var(--hairline)" stroke-width="0.6" opacity=${lat === 0 ? 1 : 0.55}></line>`);
 }
@@ -250,32 +266,51 @@ const chipClass = computed(() =>
 
 /* ------------------------------------------------------ gestures wiring */
 
-/** viewBox units under the pointer, for the brush. */
-function hourPosFromEvent(e) {
-  const svg = document.getElementById("demo-hour-svg");
-  if (svg === null) return null;
-  const rect = svg.getBoundingClientRect();
-  const xView = ((e.clientX - rect.left) / rect.width) * HW;
-  const bin = Math.floor((xView - PX) / barW);
-  if (bin < 0 || bin > 23) return null;
-  return bin;
-}
-
 function wireGestures(root) {
   // Histogram: click a bar = toggle that hour; drag = brush a range;
   // double-click clears. The gesture math is @orditojs/charts'.
   const hourSvg = root.querySelector("#demo-hour-svg");
   if (hourSvg !== null) {
+    // viewBox x under the pointer (continuous, for the band hit test).
+    const xInViewBox = (e) => {
+      const rect = hourSvg.getBoundingClientRect();
+      return ((e.clientX - rect.left) / rect.width) * HW;
+    };
     attachBrush(hourSvg, {
-      posFromEvent: hourPosFromEvent,
-      select: (a, b) => rangeFilter(Math.min(a, b), Math.max(a, b)),
+      // Clamped, not null: a drag that leaves the plot keeps tracking the
+      // nearest bin instead of dropping the gesture.
+      posFromEvent: (e) => {
+        const bin = Math.floor((xInViewBox(e) - PX) / barW);
+        return Math.max(0, Math.min(23, bin));
+      },
+      select: (a, b) => {
+        const [lo, hi] = selectRange(a, b);
+        return rangeFilter(lo, hi);
+      },
       preview: () => {},
       onBrush: (range) => cf.set("hour", range),
+      // Existing selections are manipulable, same discipline as the 200k
+      // reference: press inside the band MOVES it, press within ~6px of an
+      // edge RESIZES that edge; drags outside keep the create-new behavior.
+      hitTest: (e) => {
+        const sel = cf.filters()["hour"] ?? null;
+        if (sel === null || sel.kind !== "range") return null;
+        const rect = hourSvg.getBoundingClientRect();
+        const tol = EDGE_GRAB_PX * (HW / rect.width); // client px → viewBox units
+        return hitBand(xInViewBox(e), [sel.lo, sel.hi], barW, PX, tol);
+      },
+      dragHit: (hit, startPos, pos) => {
+        const [lo, hi] = dragBand(hit, startPos, pos, 24);
+        return rangeFilter(lo, hi);
+      },
       onClick: (bin) => {
         const cur = cf.filters()["hour"] ?? null;
-        const isSingle = cur !== null && cur.kind === "range" &&
-          cur.lo === bin && cur.hi === bin;
-        cf.set("hour", isSingle ? null : rangeFilter(bin, bin));
+        // A click inside the active selection clears it in one click.
+        if (cur !== null && cur.kind === "range" && bin >= cur.lo && bin <= cur.hi) {
+          cf.clear("hour");
+          return;
+        }
+        cf.set("hour", rangeFilter(bin, bin));
       },
       onClear: () => cf.clear("hour"),
     });
@@ -302,7 +337,7 @@ const view = html`<div class="demo">
     <div class="panel demo-panel">
       <div class="label">when — posts by hour (utc)</div>
       <svg id="demo-hour-svg" viewBox="0 0 480 132" role="img" aria-label="histogram of posts by hour">
-        ${hourBars}${hourAxis}
+        ${hourBars}${hourBand}${hourAxis}
       </svg>
     </div>
     <div class="panel demo-panel">
@@ -321,8 +356,9 @@ const view = html`<div class="demo">
   <p class="demo-note">this block is one reactive graph: the filter state is a
   signal inside <a href="https://github.com/walterra/ordito/pull/62">@orditojs/charts</a>'
   crossfilter, every bar and dot is a computed template array, and the brush
-  gesture is the package's <code>attachBrush</code>. each chart excludes its
-  own filter — classic crossfilter semantics.</p>
+  gesture is the package's <code>attachBrush</code> (drag a band to move it,
+  grab an edge to resize). each chart excludes its own filter — classic
+  crossfilter semantics. land outlines: <a href="https://naturalatlas.com">natural earth</a> (public domain).</p>
 </div>`;
 const dispose = mount(view, mountPoint);
 mount(
