@@ -117,13 +117,15 @@
      row into a card */
   @media (max-width:560px){
     table.layers thead{display:none}
-    table.layers tbody tr{display:block; padding:12px 14px; border-top:1px solid var(--hairline)}
+    /* flex + baseline: the small mono index and the larger serif name sit
+       on one shared baseline; prims and note each take a full line */
+    table.layers tbody tr{display:flex; flex-wrap:wrap; align-items:baseline; padding:12px 14px; border-top:1px solid var(--hairline)}
     table.layers tbody tr:first-child{border-top:none}
     table.layers td{display:block; padding:0; border-bottom:none}
-    table.layers td.idx{display:inline; font:500 11px/1 var(--mono); color:var(--accent)}
-    table.layers td.layer{display:inline; margin-left:8px; font-weight:600}
-    table.layers td.prims{padding-top:5px; white-space:normal}
-    table.layers td.note{padding-top:4px; line-height:1.55; color:var(--ink-soft)}
+    table.layers td.idx{font:500 11px/1 var(--mono); color:var(--accent)}
+    table.layers td.layer{margin-left:8px; font-weight:600}
+    table.layers td.prims{width:100%; padding-top:6px; white-space:normal}
+    table.layers td.note{width:100%; padding-top:4px; line-height:1.55; color:var(--ink-soft)}
   }
   /* very narrow: drop the hour and likes columns from the live demo table;
      handle + city + post text are the signal, the rest is decoration here */
