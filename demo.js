@@ -96,22 +96,22 @@ const TEXTS = [
   "counted the warp ends twice so the loom gods don't get confused.",
 ];
 
-const POST_COUNT = 240;
+const POST_COUNT = 480;
 const weightedCities = CITIES.flatMap((c, i) => Array(c.w).fill(i));
 const mod24 = (h) => ((Math.round(h) % 24) + 24) % 24;
 
 const posts = Array.from({ length: POST_COUNT }, () => {
   const city = weightedCities[Math.floor(rnd() * weightedCities.length)];
   // each city posts on its own local curve: evening peak (19–22 local),
-  // morning bump (8–10 local), the rest uniform. a quarter of posts are
-  // night-owl/uniform in UTC regardless of the city's clock.
+  // morning bump (7–10 local), a thin tail of night-owl posts in UTC. The
+  // signal is deliberately strong so walking the hour bar sweeps a visible
+  // band of local evening around the globe; the tail keeps it organic.
   const { utc } = CITIES[city];
   const roll = rnd();
   let local;
-  if (roll < 0.25) local = rnd() * 24;
-  else if (roll < 0.65) local = 19 + rnd() * 4;
-  else if (roll < 0.8) local = 8 + rnd() * 3;
-  else local = rnd() * 24;
+  if (roll < 0.12) local = rnd() * 24; // night owls
+  else if (roll < 0.75) local = 19 + Math.floor(rnd() * 4); // evening peak
+  else local = 7 + Math.floor(rnd() * 4); // morning bump
   const hour = mod24(local - utc);
   return {
     hour,
