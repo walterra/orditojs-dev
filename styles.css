@@ -151,15 +151,16 @@
   .demo-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px}
   .demo-panel{display:flex; flex-direction:column; gap:8px}
   .demo-panel svg{width:100%; height:auto; display:block}
-  .demo-table{width:100%; border-collapse:collapse; font-size:12.5px}
+  .demo-table{width:100%; border-collapse:collapse; table-layout:fixed; font-size:12.5px}
   .demo-table th{font:500 10px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); text-align:left; padding:6px 8px; border-bottom:1px solid var(--hairline-strong)}
-  .demo-table td{padding:6px 8px; border-bottom:1px solid var(--hairline); vertical-align:top}
+  .demo-table td{padding:6px 8px; border-bottom:1px solid var(--hairline); vertical-align:top; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .demo-table tr:last-child td{border-bottom:none}
   .t-handle{font-family:var(--mono); font-size:11.5px; color:var(--accent); white-space:nowrap}
   .t-city{color:var(--ink-soft); white-space:nowrap}
   .t-hour{font-family:var(--mono); font-size:11.5px; color:var(--muted)}
   .t-likes{font-family:var(--mono); font-size:11.5px; color:var(--muted); white-space:nowrap}
   .t-text{color:var(--ink-soft)}
+  .t-empty{color:var(--muted); font-size:12px; padding:14px 8px}
   .chip{font:400 11px/1 var(--mono); padding:6px 10px; border:1px solid var(--accent); border-radius:3px; color:var(--accent); cursor:pointer; background:var(--accent-soft)}
   .chip b{font-weight:500}
   .chip-off{border-color:var(--hairline); color:var(--muted); background:none; cursor:default}
