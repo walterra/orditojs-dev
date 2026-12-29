@@ -7,7 +7,8 @@
     --accent:#F0A32B; --accent-deep:#C97F12; --accent-soft:rgba(240,163,43,.14); --accent-ink:#2A1802;
     --code-bg:#03141B; --code-ink:#DCE7EA; --code-dim:#5E7A85;
     --code-key:#8FB4C7; --code-str:#D9A05B; --code-fn:#EDF3F4; --code-cm:#52707C;
-    --warp-glyph:rgba(147,182,192,.11);
+    --warp-glyph:rgba(147,182,192,.17);
+    --thread-glyph:rgba(240,163,43,.13);
     --scrim:rgba(6,29,36,.30);
     --serif:"Newsreader",Georgia,serif;
     --sans:"IBM Plex Sans",system-ui,sans-serif;
@@ -19,7 +20,8 @@
     --hairline:#D8DCD8; --hairline-strong:#BFC9C6;
     --accent:#A66A00; --accent-deep:#8A5500; --accent-soft:#F5E7C8; --accent-ink:#FFFFFF;
     --code-bg:#0A2029;
-    --warp-glyph:rgba(64,76,74,.10);
+    --warp-glyph:rgba(64,76,74,.14);
+    --thread-glyph:rgba(166,106,0,.17);
     --scrim:rgba(239,239,236,.26);
   }
   ::selection{background:color-mix(in srgb, var(--accent) 28%, transparent)}
@@ -41,19 +43,12 @@
   /* ============ the cloth: ascii weave field (rendered by ordito) ============ */
   .weave{position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none; user-select:none}
   .weave-row{white-space:pre; font:400 12px/15px var(--mono); color:var(--warp-glyph); height:15px}
+  /* the ordito warp: saffron threads over the cool ground, woven in */
+  .weave-warp{position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none; user-select:none}
+  .weave-warp-row{white-space:pre; font:400 12px/15px var(--mono); color:var(--thread-glyph); height:15px}
   .scrim{position:fixed; inset:0; z-index:-1; pointer-events:none; background:
     linear-gradient(var(--scrim), var(--scrim)),
     radial-gradient(120% 100% at 50% 110%, transparent 40%, var(--scrim) 100%)}
-  .weft{position:fixed; left:0; right:0; top:0; height:1px; z-index:-1; pointer-events:none;
-    background:linear-gradient(90deg, transparent 5%, var(--accent) 50%, transparent 95%);
-    opacity:0; animation:weft-pass 34s linear infinite}
-  @keyframes weft-pass{
-    0%{transform:translateY(-2vh); opacity:0}
-    6%{opacity:.13} 30%{opacity:.13}
-    38%{transform:translateY(102vh); opacity:0}
-    100%{transform:translateY(102vh); opacity:0}
-  }
-  @media (prefers-reduced-motion: reduce){ .weft{animation:none; opacity:0} }
 
   .weave-chip{
     position:fixed; left:16px; bottom:14px; z-index:5;
