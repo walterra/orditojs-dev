@@ -1,0 +1,331 @@
+/**
+ * orditojs.dev — the inline demo. 240 synthetic posts from the weavers'
+ * corner of bluesky, crossfiltered live.
+ *
+ * Architecture (same as the examples/dashboard demo, PR #62):
+ * - STATE + GESTURES come from @orditojs/charts: createCrossfilter holds
+ *   the filter record in a signal; attachBrush drives click/brush/double-
+ *   click; rangeFilter/membersFilter are the filter values.
+ * - RENDER stays hand-rolled with ordito bindings: every bar and dot is a
+ *   computed template array, re-bound on filter change. Classic crossfilter
+ *   presentation: muted bars for the full counts, accent bars for the live
+ *   counts, each chart unfiltered-by-its-own-dimension.
+ *
+ * All imports go through the page's import map, pinned to ONE core
+ * instance (@orditojs/core@0.11.1) — kernel identity is load-bearing.
+ */
+import { signal, computed, html, mount, keyed } from "@orditojs/core";
+import {
+  attachBrush,
+  createCrossfilter,
+  describeSelection,
+  rangeFilter,
+} from "@orditojs/charts";
+
+/* ---------------------------------------------------------------- data */
+
+function mulberry32(a) {
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = mulberry32(7);
+const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+
+const CITIES = [
+  { name: "Portland", lat: 45.52, lon: -122.68, w: 5 },
+  { name: "New York", lat: 40.71, lon: -74.01, w: 4 },
+  { name: "Reykjavík", lat: 64.15, lon: -21.94, w: 2 },
+  { name: "Mexico City", lat: 19.43, lon: -99.13, w: 2 },
+  { name: "São Paulo", lat: -23.55, lon: -46.63, w: 3 },
+  { name: "Buenos Aires", lat: -34.6, lon: -58.38, w: 2 },
+  { name: "London", lat: 51.51, lon: -0.13, w: 5 },
+  { name: "Berlin", lat: 52.52, lon: 13.41, w: 4 },
+  { name: "Vienna", lat: 48.21, lon: 16.37, w: 3 },
+  { name: "Zurich", lat: 47.38, lon: 8.54, w: 2 },
+  { name: "Lagos", lat: 6.52, lon: 3.38, w: 2 },
+  { name: "Nairobi", lat: -1.29, lon: 36.82, w: 2 },
+  { name: "Cairo", lat: 30.04, lon: 31.24, w: 1 },
+  { name: "Bangalore", lat: 12.97, lon: 77.59, w: 3 },
+  { name: "Mumbai", lat: 19.08, lon: 72.88, w: 2 },
+  { name: "Tokyo", lat: 35.68, lon: 139.69, w: 5 },
+  { name: "Seoul", lat: 37.57, lon: 126.98, w: 3 },
+  { name: "Singapore", lat: 1.35, lon: 103.82, w: 2 },
+  { name: "Sydney", lat: -33.87, lon: 151.21, w: 4 },
+  { name: "Auckland", lat: -36.85, lon: 174.76, w: 2 },
+];
+
+const HANDLES = [
+  "@warp.and.weft", "@indigo.shop", "@selvedge.queen", "@four.shaft.friday",
+  "@tensionproblems", "@hucklever.lace", "@merino.weather", "@bobbin.head",
+  "@drafting.zone", "@loom.speak", "@gsm.not.gsm", "@the.shuttlecock",
+  "@ply.then.tell", "@ragrug.samurai", "@card.weaving.carol", "@overshot.and.proud",
+  "@tapestry.tuesday", "@fleecement", "@wip.wizard", "@sXD.xD.sX",
+];
+
+const TEXTS = [
+  "finished my first 4-shaft scarf today. the selvedge HELD.",
+  "hot take: plain weave is the hello world of cloth.",
+  "dyed with onion skins. the color gods are smiling on me.",
+  "warping the loom for a 3m project. send coffee.",
+  "shadowed a master weaver for a day. my tensioning is a war crime.",
+  "this is my hundredth pick and i have forgotten how to count.",
+  "new loom day! she's called margaret. margaret is scary good.",
+  "unraveled 3 hours of work. the fiber gods demand patience.",
+  "market hauled: 2kg of merino, one suspiciously beautiful shawl.",
+  "learned to quantize. WRONG APP. wrong subreddit. wrong life.",
+  "made a little dashboard this weekend — changed one thing, exactly that part updated. no vdom!!",
+  "draft day: 40 blocks in and my eyes are squares.",
+  "my cat has approved this handspun. the cat is not a fiber artist.",
+  "twill tuesdays. every day is twill tuesdays.",
+  "counted the warp ends twice so the loom gods don't get confused.",
+];
+
+const POST_COUNT = 240;
+const weightedCities = CITIES.flatMap((c, i) => Array(c.w).fill(i));
+
+const posts = Array.from({ length: POST_COUNT }, () => {
+  // evening peak (19–22 UTC), small morning bump (8–10), rest uniform
+  const roll = rnd();
+  const hour =
+    roll < 0.45 ? 19 + Math.floor(rnd() * 4) :
+    roll < 0.6 ? 8 + Math.floor(rnd() * 3) :
+    Math.floor(rnd() * 24);
+  return {
+    hour,
+    city: weightedCities[Math.floor(rnd() * weightedCities.length)],
+    likes: Math.floor(Math.exp(rnd() * 3.6)), // 1..~36
+    handle: pick(HANDLES),
+    text: pick(TEXTS),
+  };
+});
+
+// The table the crossfilter reads: columnar, as @orditojs/charts wants it.
+const table = {
+  columns: [
+    { id: "hour", label: "Hour (UTC)", role: "dimension" },
+    { id: "city", label: "City", role: "dimension" },
+    { id: "likes", label: "Likes", role: "metric" },
+  ],
+  rows: posts.map((p) => [p.hour, p.city, p.likes]),
+};
+
+/* ------------------------------------------- state: the crossfilter itself */
+
+const cf = createCrossfilter(table, [
+  { id: "hour" },                                  // range over hours 0..23
+  { id: "city", key: (v) => v },                   // membership of city ids
+]);
+
+/* ------------------------------------------------------------- helpers */
+
+const fmt = (n) => n.toLocaleString("en-US");
+const hourLabel = (h) => String(h).padStart(2, "0");
+const tally = (indices, keyOf, size) => {
+  const out = new Array(size).fill(0);
+  for (const i of indices) out[keyOf(posts[i])]++;
+  return out;
+};
+
+// One single pass per chart, exclude-self — the classic crossfilter reads.
+const hourLive = computed(() => tally(cf.filteredIndices("hour"), (p) => p.hour, 24));
+const cityLive = computed(() => tally(cf.filteredIndices("city"), (p) => p.city, CITIES.length));
+const shown = computed(() => cf.filteredIndices().length);
+const allIndices = Array.from({ length: POST_COUNT }, (_, i) => i);
+const hourFull = tally(allIndices, (p) => p.hour, 24); // full counts
+const maxFull = Math.max(...hourFull);
+
+/* ------------------------------------------------------------ histogram */
+
+const HW = 480, HH = 132, PX = 6, PW = HW - 12, PH = 96, PY = 6;
+const barW = PW / 24;
+
+const hourBars = computed(() => {
+  const live = hourLive();
+  const sel = cf.filters()["hour"] ?? null;
+  return hourFull.map((full, i) => {
+    const hFull = (full / maxFull) * PH;
+    const hLive = (live[i] / maxFull) * PH;
+    const x = PX + i * barW;
+    const active = sel !== null &&
+      sel.kind === "range" && i >= sel.lo && i <= sel.hi;
+    return html`<g style="cursor:pointer">
+      <rect x=${x} y=${PY + PH - hFull} width=${barW - 1.5} height=${Math.max(hFull, 1)} rx="1" fill="var(--hairline-strong)" opacity="0.75"></rect>
+      <rect x=${x} y=${PY + PH - hLive} width=${barW - 1.5} height=${Math.max(hLive, 1)} rx="1" fill="var(--accent)" opacity=${active || sel === null ? 0.95 : 0.45}></rect>
+      <title>${hourLabel(i)}:00 — ${fmt(live[i])} posts</title>
+    </g>`;
+  });
+});
+
+const hourAxis = Array.from({ length: 24 }, (_, i) =>
+  i % 3 === 0
+    ? html`<text x=${PX + i * barW + barW / 2} y=${PY + PH + 16} text-anchor="middle" font-size="8" fill="var(--muted)" font-family="var(--mono)">${hourLabel(i)}</text>`
+    : html`<g></g>`,
+);
+
+/* ------------------------------------------------------------ world map */
+
+const MW = 680, MH = 300;
+const projX = (lon) => ((lon + 180) / 360) * MW;
+const projY = (lat) => ((90 - lat) / 180) * MH;
+
+const graticule = [];
+for (let lat = -60; lat <= 60; lat += 30) {
+  graticule.push(html`<line x1="0" y1=${projY(lat)} x2=${MW} y2=${projY(lat)} stroke="var(--hairline)" stroke-width="0.6" opacity=${lat === 0 ? 1 : 0.55}></line>`);
+}
+for (let lon = -150; lon <= 150; lon += 30) {
+  graticule.push(html`<line x1=${projX(lon)} y1="0" x2=${projX(lon)} y2=${MH} stroke="var(--hairline)" stroke-width="0.6" opacity="0.55"></line>`);
+}
+
+const cityPos = CITIES.map((c) => ({ x: projX(c.lon), y: projY(c.lat) }));
+
+const mapDots = computed(() => {
+  const live = cityLive();
+  const maxLive = Math.max(...live, 1);
+  const sel = cf.filters()["city"] ?? null;
+  const selected = new Set(sel !== null && sel.kind === "members" ? sel.values : []);
+  return CITIES.map((city, i) => {
+    const isSel = selected.has(i);
+    const r = 3 + Math.sqrt(live[i] / maxLive) * 9;
+    return html`<g style="cursor:pointer" data-city=${i}>
+      <circle cx=${cityPos[i].x} cy=${cityPos[i].y} r=${r} fill="var(--accent)" opacity=${selected.size === 0 || isSel ? 0.8 : 0.3}></circle>
+      ${isSel || live[i] >= 8
+        ? html`<text x=${cityPos[i].x} y=${cityPos[i].y - r - 4} text-anchor="middle" font-size="9" fill=${isSel ? "var(--accent)" : "var(--muted)"} font-family="var(--mono)">${city.name}</text>`
+        : html`<g></g>`}
+      <title>${city.name} — ${fmt(live[i])} posts</title>
+    </g>`;
+  });
+});
+
+/* --------------------------------------------------------------- table */
+
+// Keyed rows: stable identity (the post's index) means a row that survives a
+// filter change keeps its exact DOM node — the reconcile-by-key pattern.
+// The list mounts into the tbody directly: keyed() reconciles from an anchor
+// text node, so the list must NOT be interpolated inside a table-context
+// template (a bare sentinel there gets foster-parented out by the parser).
+const topRows = computed(() => {
+  const indices = cf.filteredIndices();
+  const live = indices.map((i) => ({ post: posts[i], id: i }));
+  live.sort((a, b) => b.post.likes - a.post.likes);
+  return live.slice(0, 8);
+});
+
+const tableRow = (row) => html`<tr>
+  <td class="t-handle">${row.post.handle}</td>
+  <td class="t-city">${CITIES[row.post.city].name}</td>
+  <td class="t-hour">${hourLabel(row.post.hour)}:00</td>
+  <td class="t-likes">♥ ${fmt(row.post.likes)}</td>
+  <td class="t-text">${row.post.text}</td>
+</tr>`;
+
+/* ------------------------------------------------------------ readouts */
+
+// A bare computed interpolated into a template binds as text (nested
+// TemplateResults are not interpolated), so the chip is a text binding plus
+// a class binding; the "✕ clear" affordance rides the title attribute.
+const chipText = computed(() => {
+  const state = cf.filters();
+  const bits = [];
+  const hourTxt = describeSelection(state["hour"] ?? null);
+  if (hourTxt !== null) bits.push(`hour ${hourTxt}`);
+  const citySel = state["city"] ?? null;
+  if (citySel !== null && citySel.kind === "members") {
+    const names = citySel.values.map((i) => CITIES[i].name);
+    bits.push(names.length <= 3 ? names.join(", ") : `${names.slice(0, 3).join(", ")} +${names.length - 3} more`);
+  }
+  return bits.length === 0
+    ? "no filters — click a bar, or a city dot"
+    : `${bits.join(" · ")}  ✕ clear`;
+});
+const chipClass = computed(() =>
+  Object.values(cf.filters()).some((v) => v !== null && v !== undefined)
+    ? "chip"
+    : "chip chip-off",
+);
+
+/* ------------------------------------------------------ gestures wiring */
+
+/** viewBox units under the pointer, for the brush. */
+function hourPosFromEvent(e) {
+  const svg = document.getElementById("demo-hour-svg");
+  if (svg === null) return null;
+  const rect = svg.getBoundingClientRect();
+  const xView = ((e.clientX - rect.left) / rect.width) * HW;
+  const bin = Math.floor((xView - PX) / barW);
+  if (bin < 0 || bin > 23) return null;
+  return bin;
+}
+
+function wireGestures(root) {
+  // Histogram: click a bar = toggle that hour; drag = brush a range;
+  // double-click clears. The gesture math is @orditojs/charts'.
+  const hourSvg = root.querySelector("#demo-hour-svg");
+  if (hourSvg !== null) {
+    attachBrush(hourSvg, {
+      posFromEvent: hourPosFromEvent,
+      select: (a, b) => rangeFilter(Math.min(a, b), Math.max(a, b)),
+      preview: () => {},
+      onBrush: (range) => cf.set("hour", range),
+      onClick: (bin) => {
+        const cur = cf.filters()["hour"] ?? null;
+        const isSingle = cur !== null && cur.kind === "range" &&
+          cur.lo === bin && cur.hi === bin;
+        cf.set("hour", isSingle ? null : rangeFilter(bin, bin));
+      },
+      onClear: () => cf.clear("hour"),
+    });
+  }
+  // Map: click a dot toggles that city's membership (multi-select).
+  const mapSvg = root.querySelector("#demo-map-svg");
+  mapSvg?.addEventListener("click", (e) => {
+    const g = e.target instanceof Element ? e.target.closest("[data-city]") : null;
+    if (g !== null) cf.toggle("city", Number(g.getAttribute("data-city")));
+  });
+  // Chips: click clears everything.
+  root.querySelector("#demo-chips")?.addEventListener("click", () => cf.clear());
+}
+
+/* ---------------------------------------------------------------- mount */
+
+const mountPoint = document.getElementById("demo");
+const view = html`<div class="demo">
+  <div class="demo-head">
+    <div class="label">${shown} / ${POST_COUNT} posts · weavers on bluesky, synthetic</div>
+    <span id="demo-chips" class=${chipClass} title="click to clear all">${chipText}</span>
+  </div>
+  <div class="demo-grid">
+    <div class="panel demo-panel">
+      <div class="label">when — posts by hour (utc)</div>
+      <svg id="demo-hour-svg" viewBox="0 0 480 132" role="img" aria-label="histogram of posts by hour">
+        ${hourBars}${hourAxis}
+      </svg>
+    </div>
+    <div class="panel demo-panel">
+      <div class="label">where — where they post from</div>
+      <svg id="demo-map-svg" viewBox="0 0 680 300" role="img" aria-label="world map of posting cities">
+        ${graticule}${mapDots}
+      </svg>
+    </div>
+  </div>
+  <div class="panel">
+    <table class="demo-table">
+      <thead><tr><th>handle</th><th>city</th><th>hour</th><th>likes</th><th></th></tr></thead>
+      <tbody data-demo-rows></tbody>
+    </table>
+  </div>
+  <p class="demo-note">this block is one reactive graph: the filter state is a
+  signal inside <a href="https://github.com/walterra/ordito/pull/62">@orditojs/charts</a>'
+  crossfilter, every bar and dot is a computed template array, and the brush
+  gesture is the package's <code>attachBrush</code>. each chart excludes its
+  own filter — classic crossfilter semantics.</p>
+</div>`;
+const dispose = mount(view, mountPoint);
+mount(
+  keyed(topRows, { key: (row) => row.id }, tableRow),
+  mountPoint.querySelector("[data-demo-rows]"),
+);
+wireGestures(mountPoint);

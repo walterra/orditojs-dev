@@ -1,4 +1,4 @@
-import { signal, computed, effect, batch, html, mount } from "https://esm.sh/@orditojs/core@0.11.0";
+import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const seed = Math.random() * 1000;           // a different cloth every load

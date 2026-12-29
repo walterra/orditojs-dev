@@ -20,5 +20,5 @@ fi
 cd "$(dirname "$0")"
 
 exec rsync -az ${RSYNC_OPTS:-} \
-  index.html styles.css cloth.js \
+  index.html styles.css cloth.js demo.js \
   "$DEPLOY_TARGET"
