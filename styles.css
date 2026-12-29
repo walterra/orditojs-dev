@@ -104,17 +104,26 @@
   table.layers tr:last-child td{border-bottom:none}
   table.layers tbody tr:hover{background:var(--panel-2)}
   table.layers tbody tr:hover td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
-  /* narrow screens: the 760px-wide table can't fit — stack each row into a card */
+  /* tablet widths: keep the table a table — drop the min-width and let the
+     primitives wrap instead of stacking rows */
   @media (max-width:800px){
     table.layers{min-width:0; font-size:12.5px}
+    table.layers th{padding:9px 10px}
+    table.layers td{padding:8px 10px}
+    table.layers td.prims{white-space:normal; line-height:1.7}
+    table.layers td.idx{white-space:normal}
+  }
+  /* phone widths: four columns are too cramped even wrapped — stack each
+     row into a card */
+  @media (max-width:560px){
     table.layers thead{display:none}
-    table.layers tbody tr{display:block; padding:12px 2px; border-top:1px solid var(--hairline)}
+    table.layers tbody tr{display:block; padding:12px 14px; border-top:1px solid var(--hairline)}
     table.layers tbody tr:first-child{border-top:none}
-    table.layers td{display:block; padding:2px 0; border-bottom:none}
+    table.layers td{display:block; padding:0; border-bottom:none}
     table.layers td.idx{display:inline; font:500 11px/1 var(--mono); color:var(--accent)}
     table.layers td.layer{display:inline; margin-left:8px; font-weight:600}
     table.layers td.prims{padding-top:5px; white-space:normal}
-    table.layers td.note{padding-top:4px; color:var(--ink-soft)}
+    table.layers td.note{padding-top:4px; line-height:1.55; color:var(--ink-soft)}
   }
   /* very narrow: drop the hour and likes columns from the live demo table;
      handle + city + post text are the signal, the rest is decoration here */
