@@ -124,7 +124,7 @@ const table = {
     p.hour,
     p.city,
     p.likes,
-    [CITIES[p.city].lon, CITIES[p.city].lat], // [a, b] pair for the box filter
+    projXY(CITIES[p.city].lon, CITIES[p.city].lat), // [x, y] in map viewBox units
   ]),
 };
 
@@ -133,7 +133,7 @@ const table = {
 const cf = createCrossfilter(table, [
   { id: "hour" },                                  // range over hours 0..23
   { id: "city", key: (v) => v },                   // membership of city ids
-  { id: "geo" },                                   // 2-D box over [lon, lat]
+  { id: "geo" },                                   // 2-D box over [x, y] in viewBox units
 ]);
 
 /* ------------------------------------------------------------- helpers */
@@ -201,15 +201,16 @@ const cityPos = CITIES.map((c) => ({ x: projXY(c.lon, c.lat)[0], y: projXY(c.lon
 
 const mapBase = svgPart`<path d=${WORLD_PATH} fill="var(--hairline-strong)" fill-opacity="0.5" stroke="var(--muted)" stroke-width="0.5" stroke-opacity="0.6" stroke-linejoin="round"></path>`;
 
-// The drag box: a projected quad through the four lon/lat corners. Computed
-// from the committed geo filter, so it tracks every drag frame live.
+// The drag box: a plain 2-D rect in viewBox units. The whole gesture runs in
+// that space (and so does the stored filter — the geo dimension keys rows by
+// their projected [x, y]), so the selection is always an axis-aligned box on
+// screen, whatever the projection underneath does. Computed from the
+// committed filter, so it tracks every drag frame live.
 const geoBand = computed(() => {
   const sel = cf.filters()["geo"] ?? null;
   if (sel === null || sel.kind !== "box") return [];
-  const [lon0, lon1, lat0, lat1] = sel.box;
-  const corners = [projXY(lon0, lat0), projXY(lon1, lat0), projXY(lon1, lat1), projXY(lon0, lat1)];
-  const pts = corners.map((c) => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
-  return [svgPart`<polygon points=${pts} fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="1" pointer-events="none"></polygon>`];
+  const [x0, x1, y0, y1] = sel.box; // filter order: [minA, maxA, minB, maxB]
+  return [svgPart`<rect x=${x0} y=${y0} width=${x1 - x0} height=${y1 - y0} fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="1" pointer-events="none"></rect>`];
 });
 
 const mapDots = computed(() => {
@@ -272,8 +273,16 @@ const chipText = computed(() => {
   }
   const geoSel = state["geo"] ?? null;
   if (geoSel !== null && geoSel.kind === "box") {
-    const [lon0, lon1, lat0, lat1] = geoSel.box.map((v) => Math.round(v));
-    bits.push(`lon ${lon0}..${lon1} · lat ${lat0}..${lat1}`);
+    // the box lives in viewBox units; print human lon/lat extents from its
+    // top-left and bottom-right corners (inverse-projected)
+    const [x0, x1, y0, y1] = geoSel.box; // filter order: [minA, maxA, minB, maxB]
+    const [lonA, latN] = unprojXY(x0, y0);
+    const [lonB, latS] = unprojXY(x1, y1);
+    const lonLo = Math.round(Math.min(lonA, lonB));
+    const lonHi = Math.round(Math.max(lonA, lonB));
+    const latLo = Math.round(Math.min(latN, latS));
+    const latHi = Math.round(Math.max(latN, latS));
+    bits.push(`lon ${lonLo}..${lonHi} · lat ${latLo}..${latHi}`);
   }
   return bits.length === 0
     ? "no filters — click a bar, drag the map, or click a city dot"
@@ -336,30 +345,24 @@ function wireGestures(root) {
       onClear: () => cf.clear("hour"),
     });
   }
-  // Map: drag = box-select a lon/lat region; click a dot toggles that
-  // city's membership (multi-select); double-click clears the region.
-  // The gesture runs in lon/lat degrees (inverse-projected from the client
-  // point), so hitBox/dragBox stay in data space and the committed box
-  // filter is exactly what was drawn.
+  // Map: drag = box-select a region; click a dot toggles that city's
+  // membership (multi-select); double-click clears the region.
+  // The gesture runs in plain viewBox 2-D (the same space the geo
+  // dimension keys rows in), so the selection is always an axis-aligned
+  // box on screen — no projection math in the drag path at all.
   const mapSvg = root.querySelector("#demo-map-svg");
   let lastBrushMove = 0; // the native click after a drag must not toggle a dot
   if (mapSvg !== null) {
-    // client px → degrees, for grab tolerances in data space
-    const degPerPx = () => {
+    // client px → viewBox units, clamped to the map
+    const posInViewBox = (e) => {
       const rect = mapSvg.getBoundingClientRect();
-      return 360 / rect.width; // lon degrees per client pixel (equator-ish)
+      return {
+        x: Math.max(0, Math.min(MW, ((e.clientX - rect.left) / rect.width) * MW)),
+        y: Math.max(0, Math.min(MH, ((e.clientY - rect.top) / rect.height) * MH)),
+      };
     };
     attachBrush(mapSvg, {
-      posFromEvent: (e) => {
-        const rect = mapSvg.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * MW;
-        const y = ((e.clientY - rect.top) / rect.height) * MH;
-        const [lon, lat] = unprojXY(x, y);
-        return {
-          x: Math.max(-180, Math.min(180, lon)),
-          y: Math.max(-84, Math.min(84, lat)),
-        };
-      },
+      posFromEvent: posInViewBox,
       select: (a, b) =>
         boxFilter([
           Math.min(a.x, b.x), Math.max(a.x, b.x),
@@ -370,12 +373,13 @@ function wireGestures(root) {
       hitTest: (e, pos) => {
         const sel = cf.filters()["geo"] ?? null;
         if (sel === null || sel.kind !== "box") return null;
-        const tol = EDGE_GRAB_PX * degPerPx();
-        const [lon0, lon1, lat0, lat1] = sel.box;
-        return hitBox(pos, [lon0, lat0, lon1, lat1], tol);
+        const rect = mapSvg.getBoundingClientRect();
+        const tol = EDGE_GRAB_PX * (MW / rect.width); // client px → viewBox units
+        const [x0, x1, y0, y1] = sel.box; // filter order: [minA, maxA, minB, maxB]
+        return hitBox(pos, [x0, y0, x1, y1], tol); // hitBox order: [x0, y0, x1, y1]
       },
       dragHit: (hit, start, pos) => {
-        const [x0, y0, x1, y1] = dragBox(hit, start, pos, [-180, -84, 180, 84]);
+        const [x0, y0, x1, y1] = dragBox(hit, start, pos, [0, 0, MW, MH]);
         return boxFilter([x0, x1, y0, y1]);
       },
       onClick: () => {}, // clicks land on the dot handler below
