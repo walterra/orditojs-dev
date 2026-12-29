@@ -3,11 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ordito — the warp laid down first</title>
+<title>ordito — the web framework for agents</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "@orditojs/core": "https://esm.sh/@orditojs/core@0.11.1",
+    "@orditojs/charts": "https://esm.sh/@orditojs/charts@0.1.0?deps=@orditojs/core@0.11.1"
+  }
+}
+</script>
 </head>
 <body>
 
@@ -16,29 +24,34 @@
 
 <nav>
   <div class="wrap nav-in">
-    <span class="wordmark">ordito<sup>β</sup></span>
+    <span class="wordmark">ordito</span>
     <div class="nav-links">
+      <a href="#why">why</a>
       <a href="#model">model</a>
       <a href="#code">code</a>
-      <a href="#language">design</a>
-      <a href="#">github</a>
+      <a href="#agents">for agents</a>
+      <a href="#packages">packages</a>
+      <a href="https://github.com/walterra/ordito">github</a>
     </div>
     <button class="theme-toggle" onclick="const d=document.documentElement; d.dataset.theme = d.dataset.theme==='dark'?'light':'dark'" style="margin-left:auto">dark/light</button>
-    <a class="btn btn-primary" href="#" style="padding:8px 12px">get started</a>
+    <a class="btn btn-primary" href="#quickstart" style="padding:8px 12px">get started</a>
   </div>
 </nav>
 
 <header class="hero">
   <div class="wrap">
-    <div class="kicker">zero dependencies · no vdom · fine-grained reactivity</div>
+    <div class="kicker">zero-dependency core · no vdom · fine-grained reactivity</div>
     <div class="hero-grid" style="margin-top:0">
       <div>
-        <h1>the warp, laid down<br><em>thread by thread.</em></h1>
-        <p class="lede">ordito: italian for warp — the threads fixed to the loom, counted before any
-        weaving starts. a ui framework with zero runtime dependencies. fine-grained state, keyed
-        resources, schema-native forms. change one thing, exactly that wakes. nothing else reruns. ever.</p>
+        <h1>ordito.<br><em>the web framework for agents.</em></h1>
+        <p class="lede">ordito is an experimental ui framework for data-heavy
+        web apps: change one thing, and exactly that part of the page rerenders —
+        no diffing, no wasted work, nothing surprising. built for a high
+        performance, small footprint: a dependency-free core, and dom updates
+        that stay proportional to what actually changed. every line is written
+        by agents, for agents. strict enough to bet a page on.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#code">read the code →</a>
+          <a class="btn btn-primary" href="#quickstart">get started →</a>
           <a class="btn btn-ghost" href="#model">the model ↓</a>
         </div>
         <div class="install"><span class="dollar">$</span> npm install @orditojs/core <button>copy</button></div>
@@ -63,21 +76,44 @@
 <span class="f">mount</span>(view, document.body);</pre>
       </div>
     </div>
-
-    <div class="metrics">
-      <div class="metric"><div class="v"><span>0</span></div><div class="l">runtime dependencies</div></div>
-      <div class="metric"><div class="v"><span>0</span></div><div class="l">virtual dom, no diffing</div></div>
-      <div class="metric"><div class="v">1<span>/tick</span></div><div class="l">effects batched, one flush</div></div>
-      <div class="metric"><div class="v">1<span>/key</span></div><div class="l">same key = one request</div></div>
-      <div class="metric"><div class="v">Δ</div><div class="l">dom writes = exactly the change</div></div>
-    </div>
   </div>
 </header>
 
-<section id="model" style="border-top:1px solid var(--hairline)">
+<section id="why" style="border-top:1px solid var(--hairline)">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">01</span> the model — spec sheet</div>
+      <div class="kicker"><span class="sec-num">01</span> why ordito — three things it does well</div>
+    </div>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="label accent-label">01 · reactivity</div>
+        <h3>change one thing, exactly that wakes.</h3>
+        <p>fine-grained, pull-based state. computeds run only when observed, only
+        when a dependency changed. no vdom, no diffing, no wasted reruns — the
+        dom sees exactly the change and nothing else. ever.</p>
+      </div>
+      <div class="pillar">
+        <div class="label accent-label">02 · data</div>
+        <h3>remote state is a node, not a promise.</h3>
+        <p>keyed resources dedupe: same key = one request, one cache entry. swr
+        windows, background revalidation, abort-on-supersede, and optimistic
+        mutations that declare what they invalidate.</p>
+      </div>
+      <div class="pillar">
+        <div class="label accent-label">03 · forms</div>
+        <h3>the schema is the state.</h3>
+        <p>per-field validation on change, one ranked error channel, dirty
+        tracking by version stamp. submit as a transaction that applies server
+        field errors back into the form.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="model">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">02</span> the model — spec sheet</div>
       <h2>one graph. three layers. nine surfaces.</h2>
     </div>
     <div class="spec-sheet">
@@ -102,7 +138,7 @@
 <section id="code">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">02</span> the craft — the whole contract fits on one card</div>
+      <div class="kicker"><span class="sec-num">03</span> the api — the whole contract fits on one card</div>
       <h2>the view is bindings.</h2>
     </div>
     <div class="code-2">
@@ -134,43 +170,146 @@
   </div>
 </section>
 
-<section id="language">
+<section id="live">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">03</span> the design language</div>
-      <h2>cold navy. one vermilion thread.</h2>
-      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">the palette is sampled from a movie poster: ink navy, steel, pale steam, and a hot vermilion title. italian rationalism on top: materials as they are, structure visible, nothing decorative that isn’t load-bearing. the cloth behind this page is the motif — generative, woven by ordito itself, live in the corner.</p>
+      <div class="kicker"><span class="sec-num">04</span> see it live — 240 posts, one reactive graph</div>
+      <h2>click a bar. click a city.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">synthetic posts
+      from the weavers' corner of bluesky. filter by hour or city — every
+      chart, counter and row re-binds through plain signals. drag across the
+      histogram to brush an hour range; double-click clears it. no chart
+      library, no bundler: this block is ordito + @orditojs/charts, loaded
+      from a CDN.</p>
     </div>
-    <div class="cols-2">
-      <div>
-        <div class="label" style="margin-bottom:10px">palette · abisso + vermiglio (sampled from the key art)</div>
-        <div class="swatches">
-          <div class="swatch"><div class="chip" style="background:#061D24"></div><div class="meta"><div class="name">abisso</div><div class="hex">#061D24 · ground</div></div></div>
-          <div class="swatch"><div class="chip" style="background:#053B54"></div><div class="meta"><div class="name">acciaio</div><div class="hex">#053B54 · surface</div></div></div>
-          <div class="swatch"><div class="chip" style="background:#93B6C0"></div><div class="meta"><div class="name">vapore</div><div class="hex">#93B6C0 · muted</div></div></div>
-          <div class="swatch"><div class="chip" style="background:#ED3824"></div><div class="meta"><div class="name">vermiglio</div><div class="hex">#ED3824 · accent</div></div></div>
-          <div class="swatch"><div class="chip" style="background:#EFEFEC"></div><div class="meta"><div class="name">lino</div><div class="hex">#EFEFEC · light base</div></div></div>
-        </div>
-        <div class="label" style="margin:16px 0 8px">motif · the cloth. warp │ weft ─ crossings ╳. threads: pale steel on navy, warm grey on linen.</div>
-      </div>
-      <div>
-        <div class="label" style="margin-bottom:10px">type · newsreader / ibm plex sans / ibm plex mono</div>
-        <div class="type-specimen">
-          <div class="trow"><span class="spec">newsreader 500 · 46/1.06</span><span style="font:500 28px/1.15 var(--serif); letter-spacing:-.01em">the warp, laid down first</span></div>
-          <div class="trow"><span class="spec">newsreader 500 · 23/1.15</span><span style="font:500 20px/1.2 var(--serif)">one graph. three layers.</span></div>
-          <div class="trow"><span class="spec">ibm plex sans 400 · 14.5/1.55</span><span style="font:400 14px/1.5 var(--sans); color:var(--ink-soft)">nothing dyed, nothing substituted. every layer first-party.</span></div>
-          <div class="trow"><span class="spec">ibm plex mono 400 · 12.5/1.65</span><span style="font:400 12.5px/1 var(--mono); color:var(--accent)">const rows = computed(() =&gt; …)</span></div>
-          <div class="trow"><span class="spec">ibm plex mono 500 · 10.5 · .13em</span><span class="label">01 / kernel — signal · computed</span></div>
-        </div>
-      </div>
+    <div id="demo"></div>
+  </div>
+</section>
+
+<section id="agents">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">05</span> for agents — where ordito really shines</div>
+      <h2>give your agent the repo.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">ordito was
+      built for exactly this handoff, and the repo is written with its reader in
+      mind: a contract in
+      <a href="https://github.com/walterra/ordito/blob/main/AGENTS.md">AGENTS.md</a>,
+      the model in the README, behavior as executable assertions in the tests.
+      the dependency-free core means your agent can read the whole kernel —
+      nothing is abstracted away it can’t see.</p>
+    </div>
+    <div class="install" style="max-width:640px"><span class="dollar">&gt;</span>
+      <span id="agent-prompt">read https://github.com/walterra/ordito — AGENTS.md first — then use @orditojs/core to build me [what you want]</span>
+      <button onclick="const t=document.getElementById('agent-prompt').textContent; navigator.clipboard?.writeText(t); this.textContent='copied'; setTimeout(()=>this.textContent='copy',1500)">copy</button>
+    </div>
+    <div class="agent-notes">
+      <div class="agent-note"><b>AGENTS.md</b> is the contributor contract — hard rules, verify-first, the guard tests. your agent obeys it better than most humans do.</div>
+      <div class="agent-note"><b>the tests are the spec.</b> every claim on this page runs in CI: “change one thing, exactly that wakes” is an assertion, not a slogan.</div>
+      <div class="agent-note"><b>no black boxes to trust.</b> zero runtime dependencies means your agent can verify every layer instead of taking the framework’s word — including ours.</div>
+    </div>
+  </div>
+</section>
+
+<section id="packages">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">06</span> the family — eight first-party packages</div>
+      <h2>not an ecosystem. a family.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">every
+      package is first-party and peers on core — one shared kernel instance, never
+      two. six of the eight ship with literally zero runtime dependencies; the two
+      that don’t wrap exactly one thing each: markdown brings the unified
+      stack (remark / rehype), testing brings @testing-library/dom. nothing
+      hidden, everything declared.</p>
+    </div>
+    <div class="pkg-grid">
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/core">
+        <div class="pkg-name">@orditojs/core</div>
+        <p>the framework: fine-grained state, keyed resources, schema-native forms, zero-vdom runtime.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/charts">
+        <div class="pkg-name">@orditojs/charts</div>
+        <p>reactive svg charts from columnar data. theme-agnostic, csp-safe, no chart library underneath.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/ui-components">
+        <div class="pkg-name">@orditojs/ui-components</div>
+        <p>the component kit: button, modal, dropdown, popover, tabs, badge, field, navbar. themed by a small hand-written css system.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/react-adapter">
+        <div class="pkg-name">@orditojs/react-adapter</div>
+        <p>react interop: hooks that consume ordito state through useSyncExternalStore. bring ordito into a react app, or the reverse.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/markdown">
+        <div class="pkg-name">@orditojs/markdown</div>
+        <p>commonmark + gfm rendered to template results, on the unified stack. sanitized by default, compiled once per source.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/icons">
+        <div class="pkg-name">@orditojs/icons</div>
+        <p>tree-shakable, per-icon modules. vendored starter sets: heroicons outline plus a first-party ui set.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/arrow">
+        <div class="pkg-name">@orditojs/arrow</div>
+        <p>arrow ipc stream reader: decodes streams into zero-copy ordito tables. credits the apache arrow project.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/testing">
+        <div class="pkg-name">@orditojs/testing</div>
+        <p>deterministic tests: testing-library queries bound to render()/settle(). no wall-clock sleeps.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">07</span> get started</div>
+      <h2 style="font-size:1.85rem">install and go.</h2>
+      <p style="font-size:13.5px; color:var(--ink-soft); max-width:56ch">one
+command, dependency-free core. the entire kernel is first-party code you can
+read in an afternoon — every layer, no black boxes.</p>
+    </div>
+    <div class="hero-actions" style="margin-bottom:14px">
+      <div class="install" style="margin-top:0"><span class="dollar">$</span> npm install @orditojs/core</div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://github.com/walterra/ordito#readme">read the readme →</a>
+      <a class="btn btn-ghost" href="https://github.com/walterra/ordito">browse the source</a>
     </div>
   </div>
 </section>
 
 <footer>
-  <div class="wrap row">
-    <div><span class="wordmark" style="font-size:14px">ordito</span> — the warp laid down first. © 2027.</div>
-    <div class="pkg">core · charts · testing · markdown · ui-components · react-adapter · arrow · icons</div>
+  <div class="wrap footer-grid">
+    <div class="footer-about">
+      <div><span class="wordmark" style="font-size:14px">ordito</span> — the web framework for agents.</div>
+      <div>© 2027. MIT licensed. grown by agents on pi roam with qwen4.</div>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:8px">packages</div>
+      <ul class="footer-links">
+        <li><a href="https://www.npmjs.com/package/@orditojs/core">@orditojs/core</a></li>
+        <li>@orditojs/charts · testing · markdown</li>
+        <li>ui-components · react-adapter</li>
+        <li>arrow · icons</li>
+      </ul>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:8px">source</div>
+      <ul class="footer-links">
+        <li><a href="https://github.com/walterra/ordito">github</a></li>
+        <li><a href="https://github.com/walterra/ordito/issues">issues</a></li>
+        <li><a href="https://github.com/walterra/ordito/releases">releases</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:8px">project</div>
+      <ul class="footer-links">
+        <li><a href="https://github.com/walterra/ordito/blob/main/README.md">readme</a></li>
+        <li><a href="https://github.com/walterra/ordito/blob/main/LICENSE">license</a></li>
+        <li><a href="https://github.com/walterra/ordito/blob/main/AGENTS.md">agents.md</a></li>
+      </ul>
+    </div>
   </div>
 </footer>
 
@@ -179,5 +318,6 @@
      rAF advances phase inside batch() → one flush per frame → the effect
      writes only the rows whose glyphs actually changed. -->
 <script type="module" src="cloth.js"></script>
+<script type="module" src="demo.js"></script>
 </body>
 </html>
