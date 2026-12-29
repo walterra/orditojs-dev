@@ -18,15 +18,18 @@ import { signal, computed, html, mount, keyed } from "@orditojs/core";
 import {
   EDGE_GRAB_PX,
   attachBrush,
+  boxFilter,
   createCrossfilter,
   describeSelection,
   dragBand,
+  dragBox,
   hitBand,
+  hitBox,
   rangeFilter,
   selectRange,
   svgPart,
 } from "@orditojs/charts";
-import { WORLD_PATH } from "./world.js";
+import { WORLD_PATH, projXY, unprojXY } from "./world.js";
 
 /* ---------------------------------------------------------------- data */
 
@@ -115,8 +118,14 @@ const table = {
     { id: "hour", label: "Hour (UTC)", role: "dimension" },
     { id: "city", label: "City", role: "dimension" },
     { id: "likes", label: "Likes", role: "metric" },
+    { id: "geo", label: "Geo", role: "dimension" },
   ],
-  rows: posts.map((p) => [p.hour, p.city, p.likes]),
+  rows: posts.map((p) => [
+    p.hour,
+    p.city,
+    p.likes,
+    [CITIES[p.city].lon, CITIES[p.city].lat], // [a, b] pair for the box filter
+  ]),
 };
 
 /* ------------------------------------------- state: the crossfilter itself */
@@ -124,6 +133,7 @@ const table = {
 const cf = createCrossfilter(table, [
   { id: "hour" },                                  // range over hours 0..23
   { id: "city", key: (v) => v },                   // membership of city ids
+  { id: "geo" },                                   // 2-D box over [lon, lat]
 ]);
 
 /* ------------------------------------------------------------- helpers */
@@ -182,22 +192,25 @@ const hourBand = computed(() => {
 
 /* ------------------------------------------------------------ world map */
 
-const MW = 680, MH = 300;
-const projX = (lon) => ((lon + 180) / 360) * MW;
-const projY = (lat) => ((90 - lat) / 180) * MH;
+// Projection lives in world.js (Natural Earth 1, equal-area): the base layer,
+// the dots and the drag box all go through the same projXY/unprojXY, so
+// nothing can drift apart. The viewBox matches the baked base layer.
+const MW = 680, MH = 344;
 
-const graticule = [];
-// Land outline base layer (Natural Earth 110m, pre-simplified into this
-// projection) — the dots need continents under them to read as a world.
-graticule.push(svgPart`<path d=${WORLD_PATH} fill="var(--hairline-strong)" fill-opacity="0.5" stroke="var(--muted)" stroke-width="0.5" stroke-opacity="0.6" stroke-linejoin="round"></path>`);
-for (let lat = -60; lat <= 60; lat += 30) {
-  graticule.push(svgPart`<line x1="0" y1=${projY(lat)} x2=${MW} y2=${projY(lat)} stroke="var(--hairline)" stroke-width="0.6" opacity=${lat === 0 ? 1 : 0.55}></line>`);
-}
-for (let lon = -150; lon <= 150; lon += 30) {
-  graticule.push(svgPart`<line x1=${projX(lon)} y1="0" x2=${projX(lon)} y2=${MH} stroke="var(--hairline)" stroke-width="0.6" opacity="0.55"></line>`);
-}
+const cityPos = CITIES.map((c) => ({ x: projXY(c.lon, c.lat)[0], y: projXY(c.lon, c.lat)[1] }));
 
-const cityPos = CITIES.map((c) => ({ x: projX(c.lon), y: projY(c.lat) }));
+const mapBase = svgPart`<path d=${WORLD_PATH} fill="var(--hairline-strong)" fill-opacity="0.5" stroke="var(--muted)" stroke-width="0.5" stroke-opacity="0.6" stroke-linejoin="round"></path>`;
+
+// The drag box: a projected quad through the four lon/lat corners. Computed
+// from the committed geo filter, so it tracks every drag frame live.
+const geoBand = computed(() => {
+  const sel = cf.filters()["geo"] ?? null;
+  if (sel === null || sel.kind !== "box") return [];
+  const [lon0, lon1, lat0, lat1] = sel.box;
+  const corners = [projXY(lon0, lat0), projXY(lon1, lat0), projXY(lon1, lat1), projXY(lon0, lat1)];
+  const pts = corners.map((c) => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
+  return [svgPart`<polygon points=${pts} fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="1" pointer-events="none"></polygon>`];
+});
 
 const mapDots = computed(() => {
   const live = cityLive();
@@ -226,12 +239,15 @@ const mapDots = computed(() => {
 // template (a bare sentinel there gets foster-parented out by the parser).
 const topRows = computed(() => {
   const indices = cf.filteredIndices();
+  if (indices.length === 0) return [{ id: -1, empty: true }];
   const live = indices.map((i) => ({ post: posts[i], id: i }));
   live.sort((a, b) => b.post.likes - a.post.likes);
   return live.slice(0, 8);
 });
 
-const tableRow = (row) => html`<tr>
+const tableRow = (row) => row.empty === true
+  ? html`<tr><td class="t-empty" colspan="5">no posts match these filters — drag the map box off, or click the chip to clear</td></tr>`
+  : html`<tr>
   <td class="t-handle">${row.post.handle}</td>
   <td class="t-city">${CITIES[row.post.city].name}</td>
   <td class="t-hour">${hourLabel(row.post.hour)}:00</td>
@@ -254,8 +270,13 @@ const chipText = computed(() => {
     const names = citySel.values.map((i) => CITIES[i].name);
     bits.push(names.length <= 3 ? names.join(", ") : `${names.slice(0, 3).join(", ")} +${names.length - 3} more`);
   }
+  const geoSel = state["geo"] ?? null;
+  if (geoSel !== null && geoSel.kind === "box") {
+    const [lon0, lon1, lat0, lat1] = geoSel.box.map((v) => Math.round(v));
+    bits.push(`lon ${lon0}..${lon1} · lat ${lat0}..${lat1}`);
+  }
   return bits.length === 0
-    ? "no filters — click a bar, or a city dot"
+    ? "no filters — click a bar, drag the map, or click a city dot"
     : `${bits.join(" · ")}  ✕ clear`;
 });
 const chipClass = computed(() =>
@@ -315,11 +336,65 @@ function wireGestures(root) {
       onClear: () => cf.clear("hour"),
     });
   }
-  // Map: click a dot toggles that city's membership (multi-select).
+  // Map: drag = box-select a lon/lat region; click a dot toggles that
+  // city's membership (multi-select); double-click clears the region.
+  // The gesture runs in lon/lat degrees (inverse-projected from the client
+  // point), so hitBox/dragBox stay in data space and the committed box
+  // filter is exactly what was drawn.
   const mapSvg = root.querySelector("#demo-map-svg");
+  let lastBrushMove = 0; // the native click after a drag must not toggle a dot
+  if (mapSvg !== null) {
+    // client px → degrees, for grab tolerances in data space
+    const degPerPx = () => {
+      const rect = mapSvg.getBoundingClientRect();
+      return 360 / rect.width; // lon degrees per client pixel (equator-ish)
+    };
+    attachBrush(mapSvg, {
+      posFromEvent: (e) => {
+        const rect = mapSvg.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * MW;
+        const y = ((e.clientY - rect.top) / rect.height) * MH;
+        const [lon, lat] = unprojXY(x, y);
+        return {
+          x: Math.max(-180, Math.min(180, lon)),
+          y: Math.max(-84, Math.min(84, lat)),
+        };
+      },
+      select: (a, b) =>
+        boxFilter([
+          Math.min(a.x, b.x), Math.max(a.x, b.x),
+          Math.min(a.y, b.y), Math.max(a.y, b.y),
+        ]),
+      preview: () => {},
+      onBrush: (box) => { lastBrushMove = performance.now(); cf.set("geo", box); },
+      hitTest: (e, pos) => {
+        const sel = cf.filters()["geo"] ?? null;
+        if (sel === null || sel.kind !== "box") return null;
+        const tol = EDGE_GRAB_PX * degPerPx();
+        const [lon0, lon1, lat0, lat1] = sel.box;
+        return hitBox(pos, [lon0, lat0, lon1, lat1], tol);
+      },
+      dragHit: (hit, start, pos) => {
+        const [x0, y0, x1, y1] = dragBox(hit, start, pos, [-180, -84, 180, 84]);
+        return boxFilter([x0, x1, y0, y1]);
+      },
+      onClick: () => {}, // clicks land on the dot handler below
+      onClear: () => cf.clear("geo"),
+    });
+  }
+  // Dot clicks: the brush captures the pointer, so the click lands on the
+  // svg, not the circle — find the dot under the press point instead.
   mapSvg?.addEventListener("click", (e) => {
-    const g = e.target instanceof Element ? e.target.closest("[data-city]") : null;
-    if (g !== null) cf.toggle("city", Number(g.getAttribute("data-city")));
+    if (performance.now() - lastBrushMove < 200) return; // end of a drag, not a click
+    const rect = mapSvg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * MW;
+    const y = ((e.clientY - rect.top) / rect.height) * MH;
+    let best = -1, bestD = 12; // viewBox units
+    for (let i = 0; i < cityPos.length; i++) {
+      const d = Math.hypot(cityPos[i].x - x, cityPos[i].y - y);
+      if (d < bestD) { best = i; bestD = d; }
+    }
+    if (best >= 0) cf.toggle("city", best);
   });
   // Chips: click clears everything.
   root.querySelector("#demo-chips")?.addEventListener("click", () => cf.clear());
@@ -342,13 +417,16 @@ const view = html`<div class="demo">
     </div>
     <div class="panel demo-panel">
       <div class="label">where — where they post from</div>
-      <svg id="demo-map-svg" viewBox="0 0 680 300" role="img" aria-label="world map of posting cities">
-        ${graticule}${mapDots}
+      <svg id="demo-map-svg" viewBox="0 0 680 344" role="img" aria-label="world map of posting cities">
+        ${mapBase}${geoBand}${mapDots}
       </svg>
     </div>
   </div>
   <div class="panel">
     <table class="demo-table">
+      <colgroup>
+        <col style="width:14%"><col style="width:11%"><col style="width:7%"><col style="width:8%"><col>
+      </colgroup>
       <thead><tr><th>handle</th><th>city</th><th>hour</th><th>likes</th><th></th></tr></thead>
       <tbody data-demo-rows></tbody>
     </table>
@@ -356,9 +434,10 @@ const view = html`<div class="demo">
   <p class="demo-note">this block is one reactive graph: the filter state is a
   signal inside <a href="https://github.com/walterra/ordito/pull/62">@orditojs/charts</a>'
   crossfilter, every bar and dot is a computed template array, and the brush
-  gesture is the package's <code>attachBrush</code> (drag a band to move it,
-  grab an edge to resize). each chart excludes its own filter — classic
-  crossfilter semantics. land outlines: <a href="https://naturalatlas.com">natural earth</a> (public domain).</p>
+  gestures are the package's <code>attachBrush</code> (drag a band to move it,
+  grab an edge to resize, drag the map to box-select). each chart excludes its
+  own filter — classic crossfilter semantics. land outlines: <a href="https://naturalatlas.com">natural earth</a>
+  (public domain), drawn in the natural earth 1 equal-area projection.</p>
 </div>`;
 const dispose = mount(view, mountPoint);
 mount(
