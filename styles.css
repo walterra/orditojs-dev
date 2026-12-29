@@ -104,6 +104,17 @@
   table.layers tr:last-child td{border-bottom:none}
   table.layers tbody tr:hover{background:var(--panel-2)}
   table.layers tbody tr:hover td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+  /* narrow screens: the 760px-wide table can't fit — stack each row into a card */
+  @media (max-width:800px){
+    table.layers{min-width:0; font-size:12.5px}
+    table.layers thead{display:none}
+    table.layers tbody tr{display:block; padding:10px 2px}
+    table.layers td{display:block; padding:2px 0; border-bottom:none}
+    table.layers td.idx{display:inline; font:500 11px/1 var(--mono); color:var(--muted)}
+    table.layers td.layer{display:inline; margin-left:8px; font-weight:600}
+    table.layers td.prims{padding-top:5px; white-space:normal}
+    table.layers td.note{padding-top:4px; color:var(--ink-soft)}
+  }
   td.idx{font:400 11px/1.6 var(--mono); color:var(--muted); white-space:nowrap}
   td.layer{font-family:var(--serif); font-weight:500; font-size:15px; white-space:nowrap}
   td.prims{font:400 12px/1.7 var(--mono); color:var(--accent); white-space:nowrap}
