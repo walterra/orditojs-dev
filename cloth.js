@@ -36,71 +36,66 @@ function relayout() {
 }
 
 // ---- the generative field ----
-// layered sines ≈ value noise: slow undulating bands (like the cloth photo),
-// plus a plain-weave checker that decides which thread reads "on top".
-function densityAt(c, r, t) {
-  // slow, gentle undulation of the whole cloth — stripes flow, they don't break
+// the cloth is one art, woven twice: the cool weft runs bottom-left →
+// top-right, the saffron warp mirrors it, top-left → bottom-right. a mono
+// cell is about twice as tall as wide, so 0.5 columns per row is ≈45°
+// on screen. both passes sample the same layered-sines density; where
+// they cross, plain-weave parity decides which one is on top.
+const SLOPE = 0.5;                       // columns per row ≈ visual 45°
+
+function densityAt(c, r, t, sign) {
+  // slow, gentle undulation — the stripes flow, they don't break
   const wob =
     Math.sin(r * 0.052 + t * 0.22 + seed) * 3.0 +
     Math.sin(r * 0.021 - t * 0.12 + seed * 1.7) * 2.2 +
     Math.sin(c * 0.033 + t * 0.08) * 1.6;
-  const s = Math.sin((c * 0.9 + r * 1.2 + wob) * 0.17 + t * 0.05 + seed * 0.3) * 0.5 + 0.5;
+  const lin = SLOPE * c + sign * r + wob;
+  const s = Math.sin(lin * 0.17 + t * 0.05 + seed * 0.3 + (sign < 0 ? 2.1 : 0)) * 0.5 + 0.5;
   const d = s * s * (3 - 2 * s);   // smoothstep: soft band edges
-  return d * s;                    // bias: mostly white ground, flowing solid stripes
+  return d * s;                    // bias: mostly ground, flowing solid stripes
 }
 
-function glyphFor(c, r, t) {
-  const d = densityAt(c, r, t);
-  const top = (c + r) & 1;       // plain-weave parity: which thread is on top
+function stripeGlyph(d, c, r, t, saffron) {
+  const top = (c + r) & 1;         // plain-weave parity
   const h = (Math.imul(c, 2654435761) ^ Math.imul(r, 40503)) >>> 0;
-  if (d < 0.16) return h % 15 === 0 ? "·" : " ";   // ground: near-white cloth
-  if (d < 0.40) return h % 3 === 0 ? (top ? "·" : "◦") : "·";  // soft edge
-  if (d < 0.66) return top ? "─" : "│";            // solid woven stripe
-  if (d < 0.82) {                                  // twill crown of the stripe
+  const dir = saffron ? "╲" : "╱";
+  const dir2 = saffron ? "╱" : "╲";
+  const lo = saffron ? 0.22 : 0.16;   // saffron bands are narrower: threads, not fields
+  if (d < lo) return h % 15 === 0 ? "·" : " ";   // ground: near-white cloth
+  if (d < lo + 0.24) return h % 3 === 0 ? (top ? "·" : "◦") : "·";  // soft edge
+  if (d < lo + 0.50) return h % 5 === 0 ? "─" : dir;                // solid stripe
+  if (d < lo + 0.66) {                                  // twill crown of the stripe
     const tw = Math.sin((c * 0.8 - r * 0.55) * 0.45 + t * 0.2) > 0;
-    return ((c + r) % 7 < 3.5) === tw ? "╱" : "╲";
+    return ((c + r) % 7 < 3.5) === tw ? dir : dir2;
   }
-  return h % 5 === 0 ? "╳" : top ? "─" : "│";      // dense crossings at the core
+  return h % 5 === 0 ? "╳" : dir;                        // dense crossings at the core
 }
 
-// ---- the ordito warp: saffron threads at a fixed spacing, drifting
-// gently, that dip *under* wherever a weft stripe is dense — the two
-// layers interlace like a real plain weave.
-const WARP_PERIOD = 9;
-function warpGlyphFor(c, r, t) {
-  const drift = Math.sin(r * 0.016 + t * 0.12 + seed) * 2.4;
-  const col = c - Math.round(drift);
-  if (((col % WARP_PERIOD) + WARP_PERIOD) % WARP_PERIOD !== 0) return " ";
-  const d = densityAt(c, r, t);
-  if (d >= 0.66) return " ";            // under a solid stripe: warp hidden
-  if (d >= 0.40) return ((c + r) & 1) ? "┆" : "·";  // grazing the soft edge
-  return "│";                            // open cloth: the thread shows
-}
-
-// ---- the weave: one computed for the whole field, plus the warp ----
-const weave = computed(() => {
+// ---- the cloth: one computed weaves both passes, with the interlace ----
+// at a crossing, the thread that is "under" blanks itself so the other
+// one reads on top — alternating cell by cell, like a plain weave.
+const cloth = computed(() => {
   const { cols, rows } = dims();
   const t = phase();
-  const out = new Array(rows);
+  const cool = new Array(rows);
+  const saff = new Array(rows);
   for (let r = 0; r < rows; r++) {
-    let line = "";
-    for (let c = 0; c < cols; c++) line += glyphFor(c, r, t);
-    out[r] = line;
+    let coolLine = "", saffLine = "";
+    for (let c = 0; c < cols; c++) {
+      const du = densityAt(c, r, t, 1);    // cool weft: bottom-left → top-right
+      const dv = densityAt(c, r, t, -1);   // saffron warp: top-left → bottom-right
+      const top = (c + r) & 1;
+      coolLine += (top && dv >= 0.66) ? " " : stripeGlyph(du, c, r, t, false);
+      saffLine += (!top && du >= 0.66) || dv < 0.22 ? " " : stripeGlyph(dv, c, r, t, true);
+    }
+    cool[r] = coolLine;
+    saff[r] = saffLine;
   }
-  return out;
+  return { cool, saff };
 });
 
-const warp = computed(() => {
-  const { cols, rows } = dims();
-  const t = phase();
-  const out = new Array(rows);
-  for (let r = 0; r < rows; r++) {
-    let line = "";
-    for (let c = 0; c < cols; c++) line += warpGlyphFor(c, r, t);
-    out[r] = line;
-  }
-  return out;
-});
+const weave = computed(() => cloth().cool);
+const warp = computed(() => cloth().saff);
 
 // ---- paint: one effect per layer, diffed to the glyph ----
 function makePainter(weaveEl, field) {
@@ -147,7 +142,7 @@ effect(makePainter(weaveEl, weave));
 effect(makePainter(warpEl, warp));
 
 // ---- the live readout, bound with ordito templates ----
-mount(html`<div class="weave-chip">the cloth behind this page is <b>ordito</b> itself — warp and weft are two signals, two computeds, two effects, batched per frame. last pass: <b>${glyphWrites}</b> glyphs changed · <b>${rowWrites}</b> rows written · pass <b>${passes}</b>${reduce ? " · frozen: prefers-reduced-motion" : ""}</div>`, document.body);
+mount(html`<div class="weave-chip">the cloth behind this page is <b>ordito</b> itself — one signal, one computed weaving two threads, one effect, batched per frame. last pass: <b>${glyphWrites}</b> glyphs changed · <b>${rowWrites}</b> rows written · pass <b>${passes}</b>${reduce ? " · frozen: prefers-reduced-motion" : ""}</div>`, document.body);
 
 // ---- drive: rAF advances phase inside batch() → one flush per frame ----
 if (reduce) {
