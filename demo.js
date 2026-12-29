@@ -20,6 +20,7 @@ import {
   createCrossfilter,
   describeSelection,
   rangeFilter,
+  svgPart,
 } from "@orditojs/charts";
 
 /* ---------------------------------------------------------------- data */
@@ -152,7 +153,7 @@ const hourBars = computed(() => {
     const x = PX + i * barW;
     const active = sel !== null &&
       sel.kind === "range" && i >= sel.lo && i <= sel.hi;
-    return html`<g style="cursor:pointer">
+    return svgPart`<g style="cursor:pointer">
       <rect x=${x} y=${PY + PH - hFull} width=${barW - 1.5} height=${Math.max(hFull, 1)} rx="1" fill="var(--hairline-strong)" opacity="0.75"></rect>
       <rect x=${x} y=${PY + PH - hLive} width=${barW - 1.5} height=${Math.max(hLive, 1)} rx="1" fill="var(--accent)" opacity=${active || sel === null ? 0.95 : 0.45}></rect>
       <title>${hourLabel(i)}:00 — ${fmt(live[i])} posts</title>
@@ -162,8 +163,8 @@ const hourBars = computed(() => {
 
 const hourAxis = Array.from({ length: 24 }, (_, i) =>
   i % 3 === 0
-    ? html`<text x=${PX + i * barW + barW / 2} y=${PY + PH + 16} text-anchor="middle" font-size="8" fill="var(--muted)" font-family="var(--mono)">${hourLabel(i)}</text>`
-    : html`<g></g>`,
+    ? svgPart`<text x=${PX + i * barW + barW / 2} y=${PY + PH + 16} text-anchor="middle" font-size="8" fill="var(--muted)" font-family="var(--mono)">${hourLabel(i)}</text>`
+    : svgPart`<g></g>`,
 );
 
 /* ------------------------------------------------------------ world map */
@@ -174,10 +175,10 @@ const projY = (lat) => ((90 - lat) / 180) * MH;
 
 const graticule = [];
 for (let lat = -60; lat <= 60; lat += 30) {
-  graticule.push(html`<line x1="0" y1=${projY(lat)} x2=${MW} y2=${projY(lat)} stroke="var(--hairline)" stroke-width="0.6" opacity=${lat === 0 ? 1 : 0.55}></line>`);
+  graticule.push(svgPart`<line x1="0" y1=${projY(lat)} x2=${MW} y2=${projY(lat)} stroke="var(--hairline)" stroke-width="0.6" opacity=${lat === 0 ? 1 : 0.55}></line>`);
 }
 for (let lon = -150; lon <= 150; lon += 30) {
-  graticule.push(html`<line x1=${projX(lon)} y1="0" x2=${projX(lon)} y2=${MH} stroke="var(--hairline)" stroke-width="0.6" opacity="0.55"></line>`);
+  graticule.push(svgPart`<line x1=${projX(lon)} y1="0" x2=${projX(lon)} y2=${MH} stroke="var(--hairline)" stroke-width="0.6" opacity="0.55"></line>`);
 }
 
 const cityPos = CITIES.map((c) => ({ x: projX(c.lon), y: projY(c.lat) }));
@@ -190,11 +191,11 @@ const mapDots = computed(() => {
   return CITIES.map((city, i) => {
     const isSel = selected.has(i);
     const r = 3 + Math.sqrt(live[i] / maxLive) * 9;
-    return html`<g style="cursor:pointer" data-city=${i}>
+    return svgPart`<g style="cursor:pointer" data-city=${i}>
       <circle cx=${cityPos[i].x} cy=${cityPos[i].y} r=${r} fill="var(--accent)" opacity=${selected.size === 0 || isSel ? 0.8 : 0.3}></circle>
       ${isSel || live[i] >= 8
-        ? html`<text x=${cityPos[i].x} y=${cityPos[i].y - r - 4} text-anchor="middle" font-size="9" fill=${isSel ? "var(--accent)" : "var(--muted)"} font-family="var(--mono)">${city.name}</text>`
-        : html`<g></g>`}
+        ? svgPart`<text x=${cityPos[i].x} y=${cityPos[i].y - r - 4} text-anchor="middle" font-size="9" fill=${isSel ? "var(--accent)" : "var(--muted)"} font-family="var(--mono)">${city.name}</text>`
+        : svgPart`<g></g>`}
       <title>${city.name} — ${fmt(live[i])} posts</title>
     </g>`;
   });
