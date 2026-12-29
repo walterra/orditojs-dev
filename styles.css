@@ -108,12 +108,25 @@
   @media (max-width:800px){
     table.layers{min-width:0; font-size:12.5px}
     table.layers thead{display:none}
-    table.layers tbody tr{display:block; padding:10px 2px}
+    table.layers tbody tr{display:block; padding:12px 2px; border-top:1px solid var(--hairline)}
+    table.layers tbody tr:first-child{border-top:none}
     table.layers td{display:block; padding:2px 0; border-bottom:none}
-    table.layers td.idx{display:inline; font:500 11px/1 var(--mono); color:var(--muted)}
+    table.layers td.idx{display:inline; font:500 11px/1 var(--mono); color:var(--accent)}
     table.layers td.layer{display:inline; margin-left:8px; font-weight:600}
     table.layers td.prims{padding-top:5px; white-space:normal}
     table.layers td.note{padding-top:4px; color:var(--ink-soft)}
+  }
+  /* very narrow: drop the hour and likes columns from the live demo table;
+     handle + city + post text are the signal, the rest is decoration here */
+  @media (max-width:480px){
+    /* hide the hour and likes columns — the colgroup widths go with them */
+    .demo-table col:nth-child(3), .demo-table col:nth-child(4),
+    .demo-table th:nth-child(3), .demo-table td:nth-child(3),
+    .demo-table th:nth-child(4), .demo-table td:nth-child(4){display:none}
+    .demo-table col:nth-child(1){width:26% !important}
+    .demo-table col:nth-child(2){width:24% !important}
+    /* the 9-unit svg labels shrink to ~4px — unreadable, drop them */
+    #demo-map-svg text{display:none}
   }
   td.idx{font:400 11px/1.6 var(--mono); color:var(--muted); white-space:nowrap}
   td.layer{font-family:var(--serif); font-weight:500; font-size:15px; white-space:nowrap}
@@ -122,7 +135,9 @@
 
   /* ============ code + rules ============ */
   .code-2{display:grid; grid-template-columns:minmax(0,7fr) minmax(0,4fr); gap:20px; align-items:start}
-  .code{background:var(--code-bg); color:var(--code-ink); border-radius:4px; overflow:hidden; font:400 12.5px/1.65 var(--mono); border:1px solid var(--hairline-strong)}
+  .code{position:relative; background:var(--code-bg); color:var(--code-ink); border-radius:4px; overflow:hidden; font:400 12.5px/1.65 var(--mono); border:1px solid var(--hairline-strong)}
+  /* hint that the panel scrolls when its content is wider than the box */
+  .code::after{content:""; position:absolute; top:0; right:0; bottom:0; width:28px; pointer-events:none; background:linear-gradient(90deg, transparent, var(--code-bg))}
   .code-head{display:flex; align-items:center; gap:8px; padding:8px 13px; border-bottom:1px solid rgba(233,228,216,.08); color:var(--code-dim); font-size:11px}
   .code-head .dot{width:7px;height:7px;border-radius:50%;background:#3A352B}
   .code pre{padding:14px 16px; overflow-x:auto}
