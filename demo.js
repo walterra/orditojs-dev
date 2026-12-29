@@ -166,7 +166,9 @@ const maxFull = Math.max(...hourFull);
 
 /* ------------------------------------------------------------ histogram */
 
-const HW = 480, HH = 132, PX = 6, PW = HW - 12, PH = 96, PY = 6;
+// HH matches the map panel's aspect (344/680) at equal column width, so the
+// two panels' baselines line up and there's no dead space under the axis.
+const HW = 480, HH = 243, PX = 6, PW = HW - 12, PH = 211, PY = 6;
 const barW = PW / 24;
 
 const hourBars = computed(() => {
@@ -425,7 +427,7 @@ const view = html`<div class="demo">
   <div class="demo-grid">
     <div class="panel demo-panel">
       <div class="label">when — posts by hour (utc)</div>
-      <svg id="demo-hour-svg" viewBox="0 0 480 132" role="img" aria-label="histogram of posts by hour">
+      <svg id="demo-hour-svg" viewBox="0 0 480 243" role="img" aria-label="histogram of posts by hour">
         ${hourBars}${hourBand}${hourAxis}
       </svg>
     </div>
