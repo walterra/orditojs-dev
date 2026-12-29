@@ -44,27 +44,30 @@ function mulberry32(a) {
 const rnd = mulberry32(7);
 const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
 
+// utc = standard UTC offset in hours — the synthetic posts are generated
+// against each city's local activity curve, so brushing a UTC hour lights up
+// the cities where it's evening (or morning) right now.
 const CITIES = [
-  { name: "Portland", lat: 45.52, lon: -122.68, w: 5 },
-  { name: "New York", lat: 40.71, lon: -74.01, w: 4 },
-  { name: "Reykjavík", lat: 64.15, lon: -21.94, w: 2 },
-  { name: "Mexico City", lat: 19.43, lon: -99.13, w: 2 },
-  { name: "São Paulo", lat: -23.55, lon: -46.63, w: 3 },
-  { name: "Buenos Aires", lat: -34.6, lon: -58.38, w: 2 },
-  { name: "London", lat: 51.51, lon: -0.13, w: 5 },
-  { name: "Berlin", lat: 52.52, lon: 13.41, w: 4 },
-  { name: "Vienna", lat: 48.21, lon: 16.37, w: 3 },
-  { name: "Zurich", lat: 47.38, lon: 8.54, w: 2 },
-  { name: "Lagos", lat: 6.52, lon: 3.38, w: 2 },
-  { name: "Nairobi", lat: -1.29, lon: 36.82, w: 2 },
-  { name: "Cairo", lat: 30.04, lon: 31.24, w: 1 },
-  { name: "Bangalore", lat: 12.97, lon: 77.59, w: 3 },
-  { name: "Mumbai", lat: 19.08, lon: 72.88, w: 2 },
-  { name: "Tokyo", lat: 35.68, lon: 139.69, w: 5 },
-  { name: "Seoul", lat: 37.57, lon: 126.98, w: 3 },
-  { name: "Singapore", lat: 1.35, lon: 103.82, w: 2 },
-  { name: "Sydney", lat: -33.87, lon: 151.21, w: 4 },
-  { name: "Auckland", lat: -36.85, lon: 174.76, w: 2 },
+  { name: "Portland", lat: 45.52, lon: -122.68, w: 5, utc: -8 },
+  { name: "New York", lat: 40.71, lon: -74.01, w: 4, utc: -5 },
+  { name: "Reykjavík", lat: 64.15, lon: -21.94, w: 2, utc: 0 },
+  { name: "Mexico City", lat: 19.43, lon: -99.13, w: 2, utc: -6 },
+  { name: "São Paulo", lat: -23.55, lon: -46.63, w: 3, utc: -3 },
+  { name: "Buenos Aires", lat: -34.6, lon: -58.38, w: 2, utc: -3 },
+  { name: "London", lat: 51.51, lon: -0.13, w: 5, utc: 0 },
+  { name: "Berlin", lat: 52.52, lon: 13.41, w: 4, utc: 1 },
+  { name: "Vienna", lat: 48.21, lon: 16.37, w: 3, utc: 1 },
+  { name: "Zurich", lat: 47.38, lon: 8.54, w: 2, utc: 1 },
+  { name: "Lagos", lat: 6.52, lon: 3.38, w: 2, utc: 1 },
+  { name: "Nairobi", lat: -1.29, lon: 36.82, w: 2, utc: 3 },
+  { name: "Cairo", lat: 30.04, lon: 31.24, w: 1, utc: 2 },
+  { name: "Bangalore", lat: 12.97, lon: 77.59, w: 3, utc: 5.5 },
+  { name: "Mumbai", lat: 19.08, lon: 72.88, w: 2, utc: 5.5 },
+  { name: "Tokyo", lat: 35.68, lon: 139.69, w: 5, utc: 9 },
+  { name: "Seoul", lat: 37.57, lon: 126.98, w: 3, utc: 9 },
+  { name: "Singapore", lat: 1.35, lon: 103.82, w: 2, utc: 8 },
+  { name: "Sydney", lat: -33.87, lon: 151.21, w: 4, utc: 11 },
+  { name: "Auckland", lat: -36.85, lon: 174.76, w: 2, utc: 13 },
 ];
 
 const HANDLES = [
@@ -95,17 +98,24 @@ const TEXTS = [
 
 const POST_COUNT = 240;
 const weightedCities = CITIES.flatMap((c, i) => Array(c.w).fill(i));
+const mod24 = (h) => ((Math.round(h) % 24) + 24) % 24;
 
 const posts = Array.from({ length: POST_COUNT }, () => {
-  // evening peak (19–22 UTC), small morning bump (8–10), rest uniform
+  const city = weightedCities[Math.floor(rnd() * weightedCities.length)];
+  // each city posts on its own local curve: evening peak (19–22 local),
+  // morning bump (8–10 local), the rest uniform. a quarter of posts are
+  // night-owl/uniform in UTC regardless of the city's clock.
+  const { utc } = CITIES[city];
   const roll = rnd();
-  const hour =
-    roll < 0.45 ? 19 + Math.floor(rnd() * 4) :
-    roll < 0.6 ? 8 + Math.floor(rnd() * 3) :
-    Math.floor(rnd() * 24);
+  let local;
+  if (roll < 0.25) local = rnd() * 24;
+  else if (roll < 0.65) local = 19 + rnd() * 4;
+  else if (roll < 0.8) local = 8 + rnd() * 3;
+  else local = rnd() * 24;
+  const hour = mod24(local - utc);
   return {
     hour,
-    city: weightedCities[Math.floor(rnd() * weightedCities.length)],
+    city,
     likes: Math.floor(Math.exp(rnd() * 3.6)), // 1..~36
     handle: pick(HANDLES),
     text: pick(TEXTS),
