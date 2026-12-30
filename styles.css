@@ -67,8 +67,12 @@
   .nav-links{display:flex; gap:18px; margin-left:auto}
   .nav-links a{font:400 13px/1 var(--sans); color:var(--ink-soft)}
   .nav-links a:hover{color:var(--ink); text-decoration:none}
-  .theme-toggle{background:none; border:1px solid var(--hairline-strong); color:var(--ink-soft); font:400 10.5px/1 var(--mono); padding:6px 9px; border-radius:3px; cursor:pointer}
+  .theme-toggle{display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; background:none; border:1px solid var(--hairline-strong); color:var(--ink-soft); border-radius:3px; cursor:pointer}
   .theme-toggle:hover{border-color:var(--accent); color:var(--accent)}
+  .theme-toggle svg{display:block; width:15px; height:15px; flex:none}
+  .theme-toggle .theme-icon-moon{display:none}
+  [data-theme="light"] .theme-toggle .theme-icon-sun{display:none}
+  [data-theme="light"] .theme-toggle .theme-icon-moon{display:block}
   .github-link{display:inline-flex; align-items:center; gap:7px; color:var(--ink-soft); font:400 13px/1 var(--sans); white-space:nowrap}
   .github-link:hover{color:var(--accent); text-decoration:none}
   .github-link svg{display:block; flex:none}
