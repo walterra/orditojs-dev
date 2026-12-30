@@ -183,6 +183,30 @@
   .accent-label{color:var(--accent)}
   @media (max-width:960px){ .pillars{grid-template-columns:1fr} }
 
+  /* ============ forms: read-only Voight-Kampff playback ============ */
+  #forms-demo{margin-top:20px}
+  .vk-form{border:1px solid var(--hairline-strong); border-radius:4px; background:var(--panel); overflow:hidden}
+  .vk-form-head{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:14px 16px; border-bottom:1px solid var(--hairline); background:var(--panel-2)}
+  .vk-form-title{margin-top:6px; font:500 16px/1.25 var(--serif); color:var(--ink)}
+  .vk-playback{font:400 10.5px/1.4 var(--mono); color:var(--accent); white-space:nowrap}
+  .vk-form fieldset{min-width:0; margin:0; padding:16px; border:0; opacity:1}
+  .vk-form-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px 18px}
+  .vk-field{display:flex; flex-direction:column; gap:6px; min-width:0}
+  .vk-field-wide{grid-column:1/-1}
+  .vk-field-label{font:500 10.5px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  .vk-field input,.vk-field textarea{width:100%; border:1px solid var(--hairline-strong); border-radius:3px; background:var(--code-bg); color:var(--code-ink); padding:9px 10px; font:400 13px/1.5 var(--mono); outline:none}
+  .vk-field textarea{resize:none; min-height:58px}
+  .vk-field input:disabled,.vk-field textarea:disabled{opacity:1; color:var(--code-ink); -webkit-text-fill-color:var(--code-ink); cursor:default}
+  .vk-form-foot{display:flex; justify-content:space-between; gap:12px; padding:10px 16px; border-top:1px solid var(--hairline); color:var(--muted); font:400 10.5px/1.4 var(--mono)}
+  .vk-form-foot span:first-child{color:var(--accent)}
+  @media (max-width:620px){
+    .vk-form-head{flex-direction:column; gap:8px}
+    .vk-playback{white-space:normal}
+    .vk-form-grid{grid-template-columns:1fr}
+    .vk-field-wide{grid-column:auto}
+    .vk-form-foot{flex-direction:column; gap:5px}
+  }
+
   /* ============ for agents ============ */
   .agent-notes{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px}
   .agent-note{border-left:2px solid var(--hairline-strong); padding:2px 0 2px 12px; font-size:12.5px; line-height:1.6; color:var(--muted)}

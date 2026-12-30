@@ -28,6 +28,7 @@
       <a href="#why">why</a>
       <a href="#model">model</a>
       <a href="#code">code</a>
+      <a href="#forms">forms</a>
       <a href="#agents">for agents</a>
       <a href="#packages">packages</a>
     </div>
@@ -184,17 +185,32 @@
       from the weavers' corner of bluesky. filter by hour, city or a
       dragged-out region — every chart, counter and row re-binds through plain
       signals. drag across the histogram to brush an hour range; drag a box
-      over the map; double-click clears it. no chart library, no bundler: this
-      block is ordito + @orditojs/charts, loaded from a CDN.</p>
+      over the map; double-click clears it. no third-party chart library, no bundler: this
+      block is ordito + @orditojs/charts, our own package, loaded from a CDN.</p>
     </div>
     <div id="demo"></div>
+  </div>
+</section>
+
+<section id="forms">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">05</span> forms — schema is the state</div>
+      <h2>the voight-kampff test.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">a fictional blade runner
+      conducts a Voight-Kampff test, played back automatically. every control is disabled; underneath,
+      a real ordito form owns the values, validation and dirty tracking. the
+      playback writes through the form's field signals — no mock state, no
+      submit path.</p>
+    </div>
+    <div id="forms-demo"></div>
   </div>
 </section>
 
 <section id="agents">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">05</span> for agents — where ordito really shines</div>
+      <div class="kicker"><span class="sec-num">06</span> for agents — where ordito really shines</div>
       <h2>give your agent the repo.</h2>
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">ordito was
       built for exactly this handoff, and the repo is written with its reader in
@@ -219,7 +235,7 @@
 <section id="packages">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">06</span> the family — eight first-party packages</div>
+      <div class="kicker"><span class="sec-num">07</span> the family — eight first-party packages</div>
       <h2>not an ecosystem. a family.</h2>
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">every
       package is first-party and peers on core — one shared kernel instance, never
@@ -268,7 +284,7 @@
 <section id="quickstart">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">07</span> get started</div>
+      <div class="kicker"><span class="sec-num">08</span> get started</div>
       <h2 style="font-size:1.85rem">install and go.</h2>
       <p style="font-size:13.5px; color:var(--ink-soft); max-width:56ch">one
 command, dependency-free core. the entire kernel is first-party code you can
@@ -324,5 +340,6 @@ read in an afternoon — every layer, no black boxes.</p>
      writes only the rows whose glyphs actually changed. -->
 <script type="module" src="cloth.js"></script>
 <script type="module" src="demo.js"></script>
+<script type="module" src="forms.js"></script>
 </body>
 </html>
