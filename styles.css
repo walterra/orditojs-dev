@@ -224,4 +224,5 @@
   }
   @media (max-width:620px){
     .nav-links{display:none}
+    .github-link{margin-left:auto}
   }
