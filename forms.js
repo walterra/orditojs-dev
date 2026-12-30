@@ -49,7 +49,8 @@ import {
   const vkSteps = [
     { key: "subject", value: "NEXUS-6 / unit 09" },
     { key: "examiner", value: "K. Voss" },
-    { key: "location", value: "Los Angeles · 2049" },
+    { key: "location", value: "Los", hold: 0.8 },
+    { key: "location", value: "Los Angeles · 2049", discrete: true },
     { key: "contact", value: "k.voss@", initial: undefined, hold: 1.5 },
     { key: "contact", value: "k.voss@typical.example" },
     { key: "empathy", value: 0.82 },
@@ -97,6 +98,26 @@ import {
   const vkContactError = computed(() => vkForm.fields.contact.error() ?? "");
   const vkContactInvalid = computed(() => Boolean(vkForm.fields.contact.error()));
 
+  const vkLocations = [
+    "Los Angeles · 2049",
+    "New York · 2049",
+    "London · 2049",
+    "Tokyo · 2049",
+  ];
+  const vkLocationQuery = computed(() => (vkForm.fields.location.value() ?? "").toLowerCase());
+  const vkLocationMatches = computed(() => {
+    const query = vkLocationQuery().trim();
+    if (!query) return [];
+    return vkLocations.filter((name) => name.toLowerCase().includes(query)).slice(0, 3);
+  });
+  const vkLocationOpen = computed(() => {
+    const query = vkLocationQuery().trim();
+    return query.length > 0 && query !== "los angeles · 2049" && vkLocationMatches().length > 0;
+  });
+  const vkLocationHidden = computed(() => !vkLocationOpen());
+  const vkLocationRow = (index) => computed(() => vkLocationMatches()[index] ?? "");
+  const vkLocationRowHidden = (index) => computed(() => !vkLocationMatches()[index]);
+
   // A deterministic timeline: type each field, pause, then move on. The
   // timeline loops after a hold so the section is a playback, not a one-shot
   // animation that leaves a blank form behind.
@@ -113,6 +134,7 @@ import {
 
   function vkValueAt(step, time) {
     if (time < step.start) return vkInitial[step.key];
+    if (step.discrete) return step.value;
     if (time >= step.start + step.duration) return step.value;
     if (typeof step.value === "boolean") return vkInitial[step.key];
     const progress = (time - step.start) / step.duration;
@@ -158,9 +180,20 @@ import {
           <span class="vk-field-label">examiner</span>
           <input name="examiner" disabled value=${vkForm.fields.examiner.value} autocomplete="off">
         </label>
-        <label class="vk-field">
-          <span class="vk-field-label">location</span>
-          <input name="location" disabled value=${vkForm.fields.location.value} autocomplete="off">
+        <label class="vk-field vk-autocomplete">
+          <span class="vk-field-label">location · autocomplete</span>
+          <input name="location" list="vk-location-options" autocomplete="off" disabled value=${vkForm.fields.location.value}>
+          <datalist id="vk-location-options">
+            <option value="Los Angeles · 2049"></option>
+            <option value="New York · 2049"></option>
+            <option value="London · 2049"></option>
+            <option value="Tokyo · 2049"></option>
+          </datalist>
+          <span class="vk-suggestions" aria-hidden="true" hidden=${vkLocationHidden}>
+            <span class="vk-suggestion" hidden=${vkLocationRowHidden(0)}>${vkLocationRow(0)}</span>
+            <span class="vk-suggestion" hidden=${vkLocationRowHidden(1)}>${vkLocationRow(1)}</span>
+            <span class="vk-suggestion" hidden=${vkLocationRowHidden(2)}>${vkLocationRow(2)}</span>
+          </span>
         </label>
         <label class="vk-field">
           <span class="vk-field-label">examiner contact · email validation</span>
