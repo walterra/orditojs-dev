@@ -336,7 +336,28 @@ import {
   </div>`;
 
   const vkMountPoint = document.getElementById("forms-demo");
-  if (vkMountPoint) mount(vkView, vkMountPoint);
+  if (vkMountPoint) {
+    mount(vkView, vkMountPoint);
+
+    // The inspector has more transient rows than the form. Keep its outer
+    // height locked to the form so validation and expanded values scroll
+    // inside the inspector instead of moving everything below the section.
+    const vkFormElement = vkMountPoint.querySelector(".vk-form");
+    const vkInspectorElement = vkMountPoint.querySelector(".vk-inspector");
+    if (vkFormElement && vkInspectorElement) {
+      const vkSyncInspectorHeight = () => {
+        vkInspectorElement.style.height = `${vkFormElement.getBoundingClientRect().height}px`;
+      };
+      vkSyncInspectorHeight();
+      if ("ResizeObserver" in window) {
+        const vkFormResizeObserver = new ResizeObserver(vkSyncInspectorHeight);
+        vkFormResizeObserver.observe(vkFormElement);
+      } else {
+        addEventListener("resize", vkSyncInspectorHeight);
+      }
+      document.fonts?.ready?.then(vkSyncInspectorHeight);
+    }
+  }
 
   const vkReduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (vkReduce) {
