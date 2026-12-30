@@ -1,0 +1,46 @@
+# ordito
+
+> One reactive graph from server cache to pixel: an experimental TypeScript web UI framework with fine-grained reactivity, keyed async resources with SWR, schema-native forms, columnar data, SSR/hydration, and a zero-vDOM tagged-template runtime.
+
+Base URL: https://raw.githubusercontent.com/walterra/ordito/main/
+
+Ordito is a pnpm workspace monorepo. Install the framework with `npm install @orditojs/core`. For implementation work, read the README and contributor guide first; the tests are the executable specification.
+
+Important notes:
+- `@orditojs/core` has zero runtime dependencies. Companion packages peer-depend on core; keep exactly one core instance in an application.
+- This is a pre-1.0 project. Follow `AGENTS.md` for contributor, peer-range, changeset, and verification rules.
+- Node.js >=23.6 is required.
+
+## Start here
+
+- [Project overview and API guide](README.md): architecture, binding rules, resources, forms, SSR, data/IPC, testing, and known limits.
+- [Contributor and AI-agent guide](AGENTS.md): repository conventions, hard rules, commands, and release process.
+- [Website and interactive demos](https://orditojs.dev/): feature overview and examples.
+- [GitHub repository](https://github.com/walterra/ordito): source, issues, and pull requests.
+
+## Core framework
+
+- [Core package metadata](packages/core/package.json): package exports, scripts, and dependency metadata.
+- [Core public API](packages/core/src/index.ts): barrel exports for the framework.
+- [Nested keyed-list example](packages/core/examples/nested-keyed.ts): reactive list and nested-list behavior.
+- [Deep-export guard](packages/core/test/deep-exports.test.ts): verifies package entry points.
+- [Peer-range guard](packages/core/test/peer-range-guard.test.ts): verifies companion/core version-range discipline.
+
+## Companion packages
+
+- [Charts](packages/charts/README.md): reactive SVG charts from columnar data.
+- [React adapter](packages/react-adapter/README.md): React hooks backed by `useSyncExternalStore`.
+- [Arrow IPC](packages/arrow/README.md): Arrow IPC stream reader for zero-copy tables.
+- [Icons](packages/icons/README.md): tree-shakable icon components.
+- [Markdown](packages/markdown/README.md): sanitized CommonMark/GFM rendering and streaming support.
+- [Testing](packages/testing/README.md): deterministic Testing Library queries over ordito’s test primitives.
+- [UI components](packages/ui-components/README.md): accessible components, overlays, and theming.
+
+## Development
+
+- [Root package scripts](package.json): build, typecheck, test, and release commands.
+- [Workspace configuration](pnpm-workspace.yaml): package workspace layout.
+
+## License
+
+- [MIT License](LICENSE): repository and package licensing.
