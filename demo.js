@@ -1,5 +1,5 @@
 /**
- * orditojs.dev — the inline demo. 240 synthetic posts from the weavers'
+ * orditojs.dev — the inline demo. 480 synthetic posts from the weavers'
  * corner of bluesky, crossfiltered live.
  *
  * Architecture (same as the examples/dashboard demo, PR #62):
@@ -12,7 +12,7 @@
  *   counts, each chart unfiltered-by-its-own-dimension.
  *
  * All imports go through the page's import map, pinned to ONE core
- * instance (@orditojs/core@0.11.1) — kernel identity is load-bearing.
+ * instance (@orditojs/core@0.11.3) — kernel identity is load-bearing.
  */
 import { signal, computed, html, mount, keyed } from "@orditojs/core";
 import {
