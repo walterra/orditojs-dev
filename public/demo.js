@@ -14,7 +14,7 @@
  * All imports go through the page's import map, pinned to ONE core
  * instance (@orditojs/core@0.11.3) — kernel identity is load-bearing.
  */
-import { signal, computed, html, mount, keyed } from "@orditojs/core";
+import { signal, computed, html, mount, keyed, trace } from "./ordito-trace.js";
 import {
   EDGE_GRAB_PX,
   attachBrush,
@@ -150,16 +150,16 @@ const cf = createCrossfilter(table, [
 
 const fmt = (n) => n.toLocaleString("en-US");
 const hourLabel = (h) => String(h).padStart(2, "0");
-const tally = (indices, keyOf, size) => {
+const tally = (indices, keyOf, size, label = "crossfilter · tally") => trace.run(label, "computed", "crossfilter", () => {
   const out = new Array(size).fill(0);
   for (const i of indices) out[keyOf(posts[i])]++;
   return out;
-};
+});
 
 // One single pass per chart, exclude-self — the classic crossfilter reads.
-const hourLive = computed(() => tally(cf.filteredIndices("hour"), (p) => p.hour, 24));
-const cityLive = computed(() => tally(cf.filteredIndices("city"), (p) => p.city, CITIES.length));
-const shown = computed(() => cf.filteredIndices().length);
+const hourLive = computed(() => tally(cf.filteredIndices("hour"), (p) => p.hour, 24, "crossfilter · hour tally"), "crossfilter · hour counts");
+const cityLive = computed(() => tally(cf.filteredIndices("city"), (p) => p.city, CITIES.length, "crossfilter · city tally"), "crossfilter · city counts");
+const shown = computed(() => trace.run("crossfilter · visible count", "computed", "crossfilter", () => cf.filteredIndices().length), "crossfilter · visible rows");
 const allIndices = Array.from({ length: POST_COUNT }, (_, i) => i);
 const hourFull = tally(allIndices, (p) => p.hour, 24); // full counts
 const maxFull = Math.max(...hourFull);
@@ -174,7 +174,7 @@ const barW = PW / 24;
 const hourBars = computed(() => {
   const live = hourLive();
   const sel = cf.filters()["hour"] ?? null;
-  return hourFull.map((full, i) => {
+  return trace.run("crossfilter · histogram bars", "computed", "crossfilter", () => hourFull.map((full, i) => {
     const hFull = (full / maxFull) * PH;
     const hLive = (live[i] / maxFull) * PH;
     const x = PX + i * barW;
@@ -185,8 +185,8 @@ const hourBars = computed(() => {
       <rect x=${x} y=${PY + PH - hLive} width=${barW - 1.5} height=${Math.max(hLive, 1)} rx="1" fill="var(--accent)" opacity=${active || sel === null ? 0.95 : 0.45}></rect>
       <title>${hourLabel(i)}:00 — ${fmt(live[i])} posts</title>
     </g>`;
-  });
-});
+  }));
+}, "crossfilter · histogram");
 
 const hourAxis = Array.from({ length: 24 }, (_, i) =>
   i % 3 === 0
@@ -199,8 +199,11 @@ const hourAxis = Array.from({ length: 24 }, (_, i) =>
 const hourBand = computed(() => {
   const sel = cf.filters()["hour"] ?? null;
   if (sel === null || sel.kind !== "range") return [];
-  return [svgPart`<rect x=${PX + sel.lo * barW} y=${PY} width=${(sel.hi - sel.lo + 1) * barW} height=${PH} fill="var(--accent)" fill-opacity="0.16" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="1" pointer-events="none"></rect>`];
-});
+  const lo = Math.min(sel.lo, sel.hi);
+  const hi = Math.max(sel.lo, sel.hi);
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [];
+  return trace.run("crossfilter · hour band", "computed", "crossfilter", () => [svgPart`<rect x=${PX + lo * barW} y=${PY} width=${(hi - lo + 1) * barW} height=${PH} fill="var(--accent)" fill-opacity="0.16" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="1" pointer-events="none"></rect>`]);
+}, "crossfilter · hour selection");
 
 /* ------------------------------------------------------------ world map */
 
@@ -221,16 +224,21 @@ const mapBase = svgPart`<path d=${WORLD_PATH} fill="var(--hairline-strong)" fill
 const geoBand = computed(() => {
   const sel = cf.filters()["geo"] ?? null;
   if (sel === null || sel.kind !== "box") return [];
-  const [x0, x1, y0, y1] = sel.box; // filter order: [minA, maxA, minB, maxB]
-  return [svgPart`<rect x=${x0} y=${y0} width=${x1 - x0} height=${y1 - y0} fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="1" pointer-events="none"></rect>`];
-});
+  const [minA, maxA, minB, maxB] = sel.box; // filter order: [minA, maxA, minB, maxB]
+  if (![minA, maxA, minB, maxB].every(Number.isFinite)) return [];
+  const x0 = Math.min(minA, maxA);
+  const x1 = Math.max(minA, maxA);
+  const y0 = Math.min(minB, maxB);
+  const y1 = Math.max(minB, maxB);
+  return trace.run("crossfilter · map band", "computed", "crossfilter", () => [svgPart`<rect x=${x0} y=${y0} width=${x1 - x0} height=${y1 - y0} fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="1" pointer-events="none"></rect>`]);
+}, "crossfilter · map selection");
 
 const mapDots = computed(() => {
   const live = cityLive();
   const maxLive = Math.max(...live, 1);
   const sel = cf.filters()["city"] ?? null;
   const selected = new Set(sel !== null && sel.kind === "members" ? sel.values : []);
-  return CITIES.map((city, i) => {
+  return trace.run("crossfilter · map dots", "computed", "crossfilter", () => CITIES.map((city, i) => {
     const isSel = selected.has(i);
     const r = 3 + Math.sqrt(live[i] / maxLive) * 9;
     return svgPart`<g style="cursor:pointer" data-city=${i}>
@@ -240,8 +248,8 @@ const mapDots = computed(() => {
         : svgPart`<g></g>`}
       <title>${city.name} — ${fmt(live[i])} posts</title>
     </g>`;
-  });
-});
+  }));
+}, "crossfilter · map dots");
 
 /* --------------------------------------------------------------- table */
 
@@ -250,13 +258,13 @@ const mapDots = computed(() => {
 // The list mounts into the tbody directly: keyed() reconciles from an anchor
 // text node, so the list must NOT be interpolated inside a table-context
 // template (a bare sentinel there gets foster-parented out by the parser).
-const topRows = computed(() => {
+const topRows = computed(() => trace.run("crossfilter · row selection", "computed", "crossfilter", () => {
   const indices = cf.filteredIndices();
   if (indices.length === 0) return [{ id: -1, empty: true }];
   const live = indices.map((i) => ({ post: posts[i], id: i }));
   live.sort((a, b) => b.post.likes - a.post.likes);
   return live.slice(0, 8);
-});
+}), "crossfilter · table rows");
 
 const tableRow = (row) => row.empty === true
   ? html`<tr><td class="t-empty" colspan="5">no posts match these filters — drag the map box off, or click the chip to clear</td></tr>`
@@ -299,14 +307,20 @@ const chipText = computed(() => {
   return bits.length === 0
     ? "no filters — click a bar, drag the map, or click a city dot"
     : `${bits.join(" · ")}  ✕ clear`;
-});
+}, "crossfilter · selection label");
 const chipClass = computed(() =>
   Object.values(cf.filters()).some((v) => v !== null && v !== undefined)
     ? "chip"
     : "chip chip-off",
+  "crossfilter · selection style",
 );
 
 /* ------------------------------------------------------ gestures wiring */
+
+function cfWrite(label, fn) {
+  trace.begin("crossfilter");
+  return trace.run(label, "write", "crossfilter", fn);
+}
 
 function wireGestures(root) {
   // Histogram: click a bar = toggle that hour; drag = brush a range;
@@ -316,30 +330,36 @@ function wireGestures(root) {
     // viewBox x under the pointer (continuous, for the band hit test).
     const xInViewBox = (e) => {
       const rect = hourSvg.getBoundingClientRect();
-      return ((e.clientX - rect.left) / rect.width) * HW;
+      if (!Number.isFinite(rect.left) || !Number.isFinite(rect.width) || rect.width <= 0) return null;
+      const x = ((e.clientX - rect.left) / rect.width) * HW;
+      return Number.isFinite(x) ? x : null;
     };
     attachBrush(hourSvg, {
       // Clamped, not null: a drag that leaves the plot keeps tracking the
       // nearest bin instead of dropping the gesture.
       posFromEvent: (e) => {
-        const bin = Math.floor((xInViewBox(e) - PX) / barW);
-        return Math.max(0, Math.min(23, bin));
+        const x = xInViewBox(e);
+        if (x === null) return null;
+        const bin = Math.floor((x - PX) / barW);
+        return Number.isFinite(bin) ? Math.max(0, Math.min(23, bin)) : null;
       },
       select: (a, b) => {
         const [lo, hi] = selectRange(a, b);
         return rangeFilter(lo, hi);
       },
       preview: () => {},
-      onBrush: (range) => cf.set("hour", range),
+      onBrush: (range) => cfWrite("crossfilter · hour brush", () => cf.set("hour", range)),
       // Existing selections are manipulable, same discipline as the 200k
       // reference: press inside the band MOVES it, press within ~6px of an
       // edge RESIZES that edge; drags outside keep the create-new behavior.
       hitTest: (e) => {
         const sel = cf.filters()["hour"] ?? null;
-        if (sel === null || sel.kind !== "range") return null;
+        if (sel === null || sel.kind !== "range" || ![sel.lo, sel.hi].every(Number.isFinite)) return null;
+        const x = xInViewBox(e);
         const rect = hourSvg.getBoundingClientRect();
+        if (x === null || !Number.isFinite(rect.width) || rect.width <= 0) return null;
         const tol = EDGE_GRAB_PX * (HW / rect.width); // client px → viewBox units
-        return hitBand(xInViewBox(e), [sel.lo, sel.hi], barW, PX, tol);
+        return hitBand(x, [sel.lo, sel.hi], barW, PX, tol);
       },
       dragHit: (hit, startPos, pos) => {
         const [lo, hi] = dragBand(hit, startPos, pos, 24);
@@ -349,12 +369,12 @@ function wireGestures(root) {
         const cur = cf.filters()["hour"] ?? null;
         // A click inside the active selection clears it in one click.
         if (cur !== null && cur.kind === "range" && bin >= cur.lo && bin <= cur.hi) {
-          cf.clear("hour");
+          cfWrite("crossfilter · hour clear", () => cf.clear("hour"));
           return;
         }
-        cf.set("hour", rangeFilter(bin, bin));
+        cfWrite("crossfilter · hour select", () => cf.set("hour", rangeFilter(bin, bin)));
       },
-      onClear: () => cf.clear("hour"),
+      onClear: () => cfWrite("crossfilter · hour clear", () => cf.clear("hour")),
     });
   }
   // Map: drag = box-select a region; click a dot toggles that city's
@@ -368,9 +388,14 @@ function wireGestures(root) {
     // client px → viewBox units, clamped to the map
     const posInViewBox = (e) => {
       const rect = mapSvg.getBoundingClientRect();
+      if (![rect.left, rect.top, rect.width, rect.height].every(Number.isFinite)
+        || rect.width <= 0 || rect.height <= 0) return null;
+      const x = ((e.clientX - rect.left) / rect.width) * MW;
+      const y = ((e.clientY - rect.top) / rect.height) * MH;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
       return {
-        x: Math.max(0, Math.min(MW, ((e.clientX - rect.left) / rect.width) * MW)),
-        y: Math.max(0, Math.min(MH, ((e.clientY - rect.top) / rect.height) * MH)),
+        x: Math.max(0, Math.min(MW, x)),
+        y: Math.max(0, Math.min(MH, y)),
       };
     };
     attachBrush(mapSvg, {
@@ -381,21 +406,23 @@ function wireGestures(root) {
           Math.min(a.y, b.y), Math.max(a.y, b.y),
         ]),
       preview: () => {},
-      onBrush: (box) => { lastBrushMove = performance.now(); cf.set("geo", box); },
+      onBrush: (box) => { lastBrushMove = performance.now(); cfWrite("crossfilter · map brush", () => cf.set("geo", box)); },
       hitTest: (e, pos) => {
         const sel = cf.filters()["geo"] ?? null;
         if (sel === null || sel.kind !== "box") return null;
         const rect = mapSvg.getBoundingClientRect();
+        if (![rect.width, rect.height].every(Number.isFinite) || rect.width <= 0 || rect.height <= 0) return null;
         const tol = EDGE_GRAB_PX * (MW / rect.width); // client px → viewBox units
         const [x0, x1, y0, y1] = sel.box; // filter order: [minA, maxA, minB, maxB]
-        return hitBox(pos, [x0, y0, x1, y1], tol); // hitBox order: [x0, y0, x1, y1]
+        if (![x0, x1, y0, y1].every(Number.isFinite)) return null;
+        return hitBox(pos, [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)], tol);
       },
       dragHit: (hit, start, pos) => {
         const [x0, y0, x1, y1] = dragBox(hit, start, pos, [0, 0, MW, MH]);
         return boxFilter([x0, x1, y0, y1]);
       },
       onClick: () => {}, // clicks land on the dot handler below
-      onClear: () => cf.clear("geo"),
+      onClear: () => cfWrite("crossfilter · map clear", () => cf.clear("geo")),
     });
   }
   // Dot clicks: the brush captures the pointer, so the click lands on the
@@ -403,17 +430,20 @@ function wireGestures(root) {
   mapSvg?.addEventListener("click", (e) => {
     if (performance.now() - lastBrushMove < 200) return; // end of a drag, not a click
     const rect = mapSvg.getBoundingClientRect();
+    if (![rect.left, rect.top, rect.width, rect.height].every(Number.isFinite)
+      || rect.width <= 0 || rect.height <= 0) return;
     const x = ((e.clientX - rect.left) / rect.width) * MW;
     const y = ((e.clientY - rect.top) / rect.height) * MH;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     let best = -1, bestD = 12; // viewBox units
     for (let i = 0; i < cityPos.length; i++) {
       const d = Math.hypot(cityPos[i].x - x, cityPos[i].y - y);
       if (d < bestD) { best = i; bestD = d; }
     }
-    if (best >= 0) cf.toggle("city", best);
+    if (best >= 0) cfWrite("crossfilter · city toggle", () => cf.toggle("city", best));
   });
   // Chips: click clears everything.
-  root.querySelector("#demo-chips")?.addEventListener("click", () => cf.clear());
+  root.querySelector("#demo-chips")?.addEventListener("click", () => cfWrite("crossfilter · clear all", () => cf.clear()));
 }
 
 /* ---------------------------------------------------------------- mount */

@@ -8,7 +8,7 @@
  * them, and a single-sweep mode holds after one cycle. Numeric samples are
  * painted to canvas with a cached spectrum; no network or additional package.
  */
-import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
+import { signal, computed, effect, batch, html, mount, trace } from "./ordito-trace.js";
 
 // Keep this block scoped: the widget build concatenates the page modules.
 {
@@ -194,7 +194,8 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
 
     const waveData = Object.fromEntries(channelNames.map((name) => [
       name,
-      computed(() => makeWaveData(channels[name])),
+      computed(() => trace.run(`oscillator · ${name} harmonic sampling`, "computed", "oscillator", () => makeWaveData(channels[name])),
+        `oscillator · ${name} samples`),
     ]));
     const mathData = computed(() => {
       // Reuse the channel samples instead of evaluating every harmonic twice.
@@ -213,7 +214,7 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
       }
       const samples = SCOPE_SEGMENTS + 1;
       return { values, rms: Math.sqrt(sumSquares / samples), peak };
-    });
+    }, "oscillator · math samples");
 
     function makeSpectrumData() {
       // Read each signal once per computed evaluation, not once per sample.
@@ -261,7 +262,8 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
       };
     }
 
-    const spectrum = computed(makeSpectrumData);
+    const spectrum = computed(() =>
+      trace.run("oscillator · spectrum bins", "computed", "oscillator", makeSpectrumData), "oscillator · spectrum");
     const scopeTriggerLabel = computed(() => sweepMode() === "single" ? "TRIG · SINGLE" : "TRIG · AUTO");
     const sweepModeLabel = computed(() => sweepMode() === "single" ? "single" : "auto");
     const sweepModePressed = computed(() => sweepMode() === "single" ? "true" : "false");
@@ -638,8 +640,8 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
       const channelData = channelNames.map((name) => waveData[name]());
       const math = mathData();
       const spectrumData = spectrum();
-      drawScope(channelData, math, spectrumData);
-    });
+      trace.run("oscillator · canvas draw", "effect", "oscillator", () => drawScope(channelData, math, spectrumData));
+    }, "oscillator · canvas paint");
 
     const knobInputs = {};
     function knobSource(name) {
@@ -807,7 +809,7 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
     let scopeRaf = null;
     let scopeLastTime = null;
 
-    function scopeFrame(now) {
+    function scopeFrameBody(now) {
       scopeRaf = null;
       if (!running.peek() || !scopeInView.peek() || reducedMotion.peek()) return;
       if (scopeLastTime === null) {
@@ -817,15 +819,23 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
         const nextPhase = phase.peek() + dt * speed.peek() * 1.8;
         scopeLastTime = now;
         if (sweepMode.peek() === "single" && nextPhase >= TAU) {
-          batch(() => {
-            phase.set(nextPhase % TAU);
-            running.set(false);
+          trace.run("oscillator · phase write", "write", "oscillator", () => {
+            batch(() => {
+              phase.set(nextPhase % TAU);
+              running.set(false);
+            });
           });
           return;
         }
-        batch(() => phase.set(nextPhase % TAU));
+        trace.run("oscillator · phase write", "write", "oscillator", () => {
+          batch(() => phase.set(nextPhase % TAU));
+        });
       }
       scopeRaf = requestAnimationFrame(scopeFrame);
+    }
+
+    function scopeFrame(now) {
+      trace.run("oscillator · animation frame", "frame", "oscillator", () => scopeFrameBody(now));
     }
 
     function syncScopeAnimation() {
@@ -842,15 +852,18 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
       scopeInView();
       reducedMotion();
       syncScopeAnimation();
-    });
+    }, "oscillator · animation scheduler");
 
     const scopeSection = document.getElementById("oscillograph");
     if (scopeSection && "IntersectionObserver" in window) {
       const observer = new IntersectionObserver((entries) => {
-        scopeInView.set(entries.some((entry) => entry.isIntersecting));
+        const inView = entries.some((entry) => entry.isIntersecting);
+        if (inView) trace.begin("oscillator");
+        scopeInView.set(inView);
       }, { threshold: 0.08 });
       observer.observe(scopeSection);
     } else {
+      trace.begin("oscillator");
       scopeInView.set(true);
     }
 
