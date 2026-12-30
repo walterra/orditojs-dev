@@ -262,8 +262,6 @@
   @media (max-width:900px){
     .vk-graph{grid-template-columns:1fr}
     .vk-graph-arrow{transform:rotate(90deg);justify-self:center}
-  }
-  @media (max-width:800px){
     .vk-form-head{flex-direction:column; gap:8px}
     .vk-playback{white-space:normal}
     .vk-form-grid{grid-template-columns:1fr}

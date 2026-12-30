@@ -255,12 +255,12 @@ import {
           </span>
         </label>
         <label class="vk-field">
-          <span class="vk-field-label">examiner contact · email validation</span>
+          <span class="vk-field-label">examiner contact</span>
           <input name="contact" type="email" disabled value=${vkContactValue} autocomplete="off" aria-invalid=${vkContactInvalid}>
           <small class="vk-error" role="alert">${vkContactError}</small>
         </label>
         <label class="vk-field">
-          <span class="vk-field-label">empathy index · special range field</span>
+          <span class="vk-field-label">empathy index</span>
           <span class="vk-range-row">
             <input id="vk-empathy" name="empathy" type="range" min="0" max="1" step="0.01" disabled value=${vkForm.fields.empathy.value}>
             <output class="vk-range-value" for="vk-empathy">${vkForm.fields.empathy.value}</output>
