@@ -3,49 +3,57 @@
 The website for [ordito](https://github.com/walterra/ordito) — a zero-dependency,
 zero-vDOM web UI framework.
 
-This repo is deliberately built the way ordito is: **plain static files, no
-build step, no package manager, no dependencies to install.** The site is:
+Astro builds the static site. `src/pages/index.astro` renders the original HTML
+from `src/templates/site.html`; its CSS and browser demos are plain ES modules in
+`public/`, loaded through the existing import map. Astro provides the build and
+deployment pipeline, while the demos do not need a runtime bundler.
 
-| File          | What it is                                             |
-| ------------- | ------------------------------------------------------ |
-| `index.html`  | The page: markup, content, design tokens.              |
-| `styles.css`  | The design language — “ink navy + vermilion” (v0.4).   |
-| `cloth.js`    | The generative weave background — a live ordito app.   |
-| `demo.js`     | The crossfiltered histogram, map, and table.           |
-| `forms.js`    | The read-only Voight-Kampff form playback.             |
-| `oscillograph.js` | The knob-driven CRT waveform instrument.          |
-| `world.js`    | Committed Natural Earth map geometry and projection.   |
+| File                    | What it is                                             |
+| ----------------------- | ------------------------------------------------------ |
+| `src/pages/index.astro` | The Astro page wrapper.                                |
+| `src/templates/site.html` | The page markup, content, and design tokens.         |
+| `public/styles.css`     | The design language — “ink navy + vermilion” (v0.4).   |
+| `public/cloth.js`       | The generative weave background — a live ordito app.   |
+| `public/demo.js`        | The crossfiltered histogram, map, and table.           |
+| `public/forms.js`       | The read-only Voight-Kampff form playback.             |
+| `public/oscillograph.js`| The knob-driven CRT waveform instrument.               |
+| `public/world.js`       | Committed Natural Earth map geometry and projection.   |
 
-The cloth (`cloth.js`) is not decoration bolted on: it is one `signal`, one
+The cloth (`public/cloth.js`) is not decoration bolted on: it is one `signal`, one
 `computed`, one diffed `effect` from `@orditojs/core`, batched per frame — the
-framework rendering its own demo, from a CDN ESM import, no bundler involved.
-The oscillograph (`oscillograph.js`) uses three independently controlled
-channels, four knobs, a waveform selector, and time/spectrum views. One animated
-phase signal updates the computed SVG time traces; its frame loop stops while
-offscreen, in spectrum mode, or when reduced motion is requested.
+framework rendering its own demo, from a CDN ESM import. The oscillograph
+(`public/oscillograph.js`) uses three independently controlled channels, four
+knobs, a waveform selector, and time/spectrum views. One animated phase signal
+updates the computed SVG time traces; its frame loop stops while offscreen, in
+spectrum mode, or when reduced motion is requested.
 
-## Local preview
+## Local development
 
-Any static file server works:
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-    python3 -m http.server 8080
-    # or: npx serve .
+Open <http://localhost:4321>. Create a production build with `pnpm build`; the
+output is in `dist/`.
 
-Then open <http://localhost:8080>.
+## Checks
+
+```sh
+pnpm check
+pnpm test:deploy
+pnpm build
+pnpm check:deploy
+```
+
+The deployment artifact check rejects development files, symlinks, and possible
+credentials in `dist/`.
 
 ## Deploy
 
-Static site, deployed with `rsync`. Configure the target once, in a
-git-ignored `.deployrc`:
-
-    DEPLOY_TARGET="user@host:/var/www/orditojs.dev/"
-
-then:
-
-    ./deploy.sh
-
-The script syncs only the site files — never this README, the script itself,
-or repo metadata.
+The GitHub Actions workflow in `.github/workflows/main.yml` builds and deploys
+`dist/` on pushes to `main`, using the repository's SSH deployment secrets. No
+local `.deployrc` is required. Do not commit deployment credentials.
 
 ## Design language
 
@@ -57,4 +65,5 @@ Mono. The motif is the loom: warp │ weft ─ crossings ╳.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Natural Earth land geometry is public domain; see
+the attribution in `public/world.js` and the demo note.
