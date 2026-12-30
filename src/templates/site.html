@@ -196,13 +196,13 @@
 <section id="oscillograph">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">05</span> oscillograph — a little instrument, a live graph</div>
-      <h2>turn the knobs. bend the signal.</h2>
-      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">a simulated analog instrument with a phosphor CRT, three channels,
-      four knobs and four waveforms. select a channel, turn its knobs, or switch
-      to spectrum; the traces are computed SVG paths driven by ordito signals.
-      one phase signal animates the time view, batched per frame, and stops when
-      you scroll away.</p>
+      <div class="kicker"><span class="sec-num">05</span> oscillograph — a benchtop instrument, a live graph</div>
+      <h2>turn the knobs. weave the signal.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">a simulated digital phosphor oscilloscope with a metal chassis,
+      recessed CRT, BNC inputs, and four harmonic layers per channel. every control
+      stays on the panel: select a layer, tune its ratio, gain, phase and waveform,
+      then weave the stack. time, math and spectrum readouts stay visible together;
+      one phase signal animates the traces and stops when you scroll away.</p>
     </div>
     <div id="oscillograph-demo"></div>
   </div>
@@ -232,12 +232,11 @@
       <div class="kicker"><span class="sec-num">07</span> for agents — where ordito really shines</div>
       <h2>give your agent the repo.</h2>
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">ordito was
-      built for exactly this handoff, and the repo is written with its reader in
-      mind: a contract in
+      built for exactly this handoff: a contract in
       <a href="https://github.com/walterra/ordito/blob/main/AGENTS.md">AGENTS.md</a>,
-      the model in the README, behavior as executable assertions in the tests.
-      the dependency-free core means your agent can read the whole kernel —
-      nothing is abstracted away it can’t see.</p>
+      the model in the README, and behavior as executable assertions in the tests.
+      your agent gets the repo, the rules, and the verification path — not a
+      human-oriented tour of the implementation.</p>
     </div>
     <div class="install" style="max-width:min(640px,100%)"><span class="dollar">&gt;</span>
       <span id="agent-prompt">read https://github.com/walterra/ordito — AGENTS.md first — then use @orditojs/core to build me [what you want]</span>
@@ -246,7 +245,7 @@
     <div class="agent-notes">
       <div class="agent-note"><b>AGENTS.md</b> is the contributor contract — hard rules, verify-first, the guard tests. your agent obeys it better than most humans do.</div>
       <div class="agent-note"><b>the tests are the spec.</b> every claim on this page runs in CI: “change one thing, exactly that wakes” is an assertion, not a slogan.</div>
-      <div class="agent-note"><b>no black boxes to trust.</b> zero runtime dependencies means your agent can verify every layer instead of taking the framework’s word — including ours.</div>
+      <div class="agent-note"><b>zero runtime dependencies.</b> your agent can inspect and test every layer without adding a dependency chain.</div>
     </div>
   </div>
 </section>
@@ -306,8 +305,8 @@
       <div class="kicker"><span class="sec-num">09</span> get started</div>
       <h2 style="font-size:1.85rem">install and go.</h2>
       <p style="font-size:13.5px; color:var(--ink-soft); max-width:56ch">one
-command, dependency-free core. the entire kernel is first-party code you can
-read in an afternoon — every layer, no black boxes.</p>
+command, dependency-free core. install it and let your agent build against a
+small, explicit API — no runtime dependency chain to manage.</p>
     </div>
     <div class="hero-actions" style="margin-bottom:14px">
       <div class="install" style="margin-top:0"><span class="dollar">$</span> npm install @orditojs/core</div>
@@ -323,7 +322,7 @@ read in an afternoon — every layer, no black boxes.</p>
   <div class="wrap footer-grid">
     <div class="footer-about">
       <div><span class="wordmark" style="font-size:14px">ordito</span> — the web framework for agents.</div>
-      <div>© 2027. MIT licensed. grown by agents on pi roam with qwen4.</div>
+      <div>© 2027. MIT licensed. grown by agents with pure local inference on DGX Spark.</div>
     </div>
     <div>
       <div class="label" style="margin-bottom:8px">packages</div>

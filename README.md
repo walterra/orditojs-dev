@@ -16,16 +16,17 @@ deployment pipeline, while the demos do not need a runtime bundler.
 | `public/cloth.js`       | The generative weave background — a live ordito app.   |
 | `public/demo.js`        | The crossfiltered histogram, map, and table.           |
 | `public/forms.js`       | The read-only Voight-Kampff form playback.             |
-| `public/oscillograph.js`| The knob-driven CRT waveform instrument.               |
+| `public/oscillograph.js`| The skeuomorphic layered-wave instrument.              |
 | `public/world.js`       | Committed Natural Earth map geometry and projection.   |
 
 The cloth (`public/cloth.js`) is not decoration bolted on: it is one `signal`, one
 `computed`, one diffed `effect` from `@orditojs/core`, batched per frame — the
 framework rendering its own demo, from a CDN ESM import. The oscillograph
-(`public/oscillograph.js`) uses three independently controlled channels, four
-knobs, a waveform selector, and time/spectrum views. One animated phase signal
-updates the computed SVG time traces; its frame loop stops while offscreen, in
-spectrum mode, or when reduced motion is requested.
+(`public/oscillograph.js`) is a continuous metal-chassis instrument with nine
+knobs, BNC inputs, and four independently tunable harmonic layers per channel.
+Time, math, and spectrum readouts stay visible together. One animated phase
+signal updates the computed SVG traces; its frame loop stops while offscreen or
+when reduced motion is requested.
 
 ## Local development
 
