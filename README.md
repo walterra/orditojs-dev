@@ -13,14 +13,15 @@ build step, no package manager, no dependencies to install.** The site is:
 | `cloth.js`    | The generative weave background — a live ordito app.   |
 | `demo.js`     | The crossfiltered histogram, map, and table.           |
 | `forms.js`    | The read-only Voight-Kampff form playback.             |
-| `circuit.js`  | The interactive signal/computed/effect circuit.        |
+| `oscillograph.js` | The knob-driven CRT waveform instrument.          |
 | `world.js`    | Committed Natural Earth map geometry and projection.   |
 
 The cloth (`cloth.js`) is not decoration bolted on: it is one `signal`, one
 `computed`, one diffed `effect` from `@orditojs/core`, batched per frame — the
 framework rendering its own demo, from a CDN ESM import, no bundler involved.
-The circuit (`circuit.js`) uses two writable signals, two computed nodes, and
-three effect-run counters; its CSS-only wires pause while offscreen.
+The oscillograph (`oscillograph.js`) uses four knobs, a waveform selector, and
+one animated phase signal to update a computed SVG trace. Its frame loop stops
+while offscreen or when reduced motion is requested.
 
 ## Local preview
 

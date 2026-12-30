@@ -28,7 +28,7 @@
       <a href="#why">why</a>
       <a href="#model">model</a>
       <a href="#code">code</a>
-      <a href="#circuit">circuit</a>
+      <a href="#oscillograph">scope</a>
       <a href="#forms">forms</a>
       <a href="#agents">for agents</a>
       <a href="#packages">packages</a>
@@ -193,16 +193,17 @@
   </div>
 </section>
 
-<section id="circuit">
+<section id="oscillograph">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">05</span> signal circuit — one change, exactly what wakes</div>
-      <h2>turn two dials. watch the graph answer.</h2>
-      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">two writable signals feed computed nodes and an effect trace. drag a dial;
-      the values and run counts update through ordito bindings. local state only,
-      no network, no extra package.</p>
+      <div class="kicker"><span class="sec-num">05</span> oscillograph — a little instrument, a live graph</div>
+      <h2>turn the knobs. bend the signal.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">a simulated analog instrument with a phosphor CRT, four knobs and four
+      waveforms. turn a knob or choose a wave; the trace is a computed SVG path
+      driven by ordito signals. one phase signal animates it, batched per frame,
+      and stops when you scroll away.</p>
     </div>
-    <div id="circuit-demo"></div>
+    <div id="oscillograph-demo"></div>
   </div>
 </section>
 
@@ -358,6 +359,6 @@ read in an afternoon — every layer, no black boxes.</p>
 <script type="module" src="cloth.js"></script>
 <script type="module" src="demo.js"></script>
 <script type="module" src="forms.js"></script>
-<script type="module" src="circuit.js"></script>
+<script type="module" src="oscillograph.js"></script>
 </body>
 </html>
