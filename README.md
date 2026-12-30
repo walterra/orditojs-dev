@@ -96,9 +96,9 @@ The GitHub Actions workflow in `.github/workflows/main.yml` builds and uploads
 a verified `dist/` artifact. A push to the site's `main` branch or the hourly
 site-only schedule enters the deployment job and deploys that artifact using
 the repository's SSH deployment secrets. The schedule keeps production docs
-in sync with ordito `main`. Pull requests and manual dispatch build preview
-artifacts without deploying; manual dispatch can select `ordito_ref`/`ordito_sha`.
-No local `.deployrc` is required. Do not commit deployment credentials.
+in sync with ordito `main`. Manual dispatch builds a preview artifact without
+deploying and can select `ordito_ref`/`ordito_sha`. No local `.deployrc` is
+required. Do not commit deployment credentials.
 
 ## Design language
 
