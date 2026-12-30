@@ -11,6 +11,7 @@
  */
 import {
   batch,
+  boolean,
   computed,
   createForm,
   html,
@@ -28,7 +29,9 @@ import {
     subject: string().min(1),
     examiner: string().min(1),
     location: string().min(1),
+    contact: string().email().optional(),
     empathy: number().min(0).max(1),
+    consent: boolean(),
     question1: string().min(1),
     answer1: string().min(1),
     question2: string().min(1),
@@ -47,16 +50,25 @@ import {
     { key: "subject", value: "NEXUS-6 / unit 09" },
     { key: "examiner", value: "K. Voss" },
     { key: "location", value: "Los Angeles · 2049" },
+    { key: "contact", value: "k.voss@", initial: undefined, hold: 1.5 },
+    { key: "contact", value: "k.voss@typical.example" },
     { key: "empathy", value: 0.82 },
+    { key: "consent", value: true },
     { key: "question1", value: "What does the pupil do when the light changes?" },
     { key: "answer1", value: "It dilates." },
     { key: "question2", value: "Describe a memory that is not yours." },
     { key: "answer2", value: "I don't remember." },
   ];
 
-  const vkInitial = Object.fromEntries(
-    vkSteps.map((step) => [step.key, typeof step.value === "number" ? 0 : ""]),
-  );
+  const vkInitial = {};
+  for (const step of vkSteps) {
+    if (Object.prototype.hasOwnProperty.call(vkInitial, step.key)) continue;
+    vkInitial[step.key] = Object.prototype.hasOwnProperty.call(step, "initial")
+      ? step.initial
+      : typeof step.value === "number" ? 0
+      : typeof step.value === "boolean" ? false
+      : "";
+  }
 
   // createForm starts with undefined values. Seed empty values directly so
   // the inputs never render the string "undefined" before playback begins.
@@ -76,6 +88,15 @@ import {
     vkForm.fields[key].value.set(value);
   }
 
+  // The optional email field starts undefined; this writable reactive wrapper
+  // presents an empty input without putting the string "undefined" in it.
+  const vkContactSource = vkForm.fields.contact.value;
+  const vkContactValue = () => vkContactSource() ?? "";
+  vkContactValue.peek = () => vkContactSource.peek() ?? "";
+  vkContactValue.set = (value) => vkContactSource.set(value);
+  const vkContactError = computed(() => vkForm.fields.contact.error() ?? "");
+  const vkContactInvalid = computed(() => Boolean(vkForm.fields.contact.error()));
+
   // A deterministic timeline: type each field, pause, then move on. The
   // timeline loops after a hold so the section is a playback, not a one-shot
   // animation that leaves a blank form behind.
@@ -85,19 +106,30 @@ import {
   for (const step of vkSteps) {
     step.start = vkCursor;
     step.duration = Math.max(0.45, String(step.value).length / 32);
-    vkCursor += step.duration + vkGap;
+    step.gap = step.hold ?? vkGap;
+    vkCursor += step.duration + step.gap;
   }
   const vkTotal = vkCursor;
 
   function vkValueAt(step, time) {
     if (time < step.start) return vkInitial[step.key];
     if (time >= step.start + step.duration) return step.value;
+    if (typeof step.value === "boolean") return vkInitial[step.key];
     const progress = (time - step.start) / step.duration;
     const partial = String(step.value).slice(0, Math.floor(progress * String(step.value).length));
     if (typeof step.value !== "number") return partial;
     if (partial === "" || partial === ".") return 0;
     const value = Number(partial);
     return Number.isFinite(value) ? value : 0;
+  }
+
+  function vkValuesAt(time) {
+    const values = { ...vkInitial };
+    for (const step of vkSteps) {
+      if (time < step.start) break;
+      values[step.key] = vkValueAt(step, time);
+    }
+    return values;
   }
 
   const vkPlayback = signal(0);
@@ -131,8 +163,20 @@ import {
           <input name="location" disabled value=${vkForm.fields.location.value} autocomplete="off">
         </label>
         <label class="vk-field">
-          <span class="vk-field-label">empathy index</span>
-          <input name="empathy" disabled type="number" min="0" max="1" step="0.01" value=${vkForm.fields.empathy.value}>
+          <span class="vk-field-label">examiner contact · email validation</span>
+          <input name="contact" type="email" disabled value=${vkContactValue} autocomplete="off" aria-invalid=${vkContactInvalid}>
+          <small class="vk-error" role="alert">${vkContactError}</small>
+        </label>
+        <label class="vk-field">
+          <span class="vk-field-label">empathy index · special range field</span>
+          <span class="vk-range-row">
+            <input id="vk-empathy" name="empathy" type="range" min="0" max="1" step="0.01" disabled value=${vkForm.fields.empathy.value}>
+            <output class="vk-range-value" for="vk-empathy">${vkForm.fields.empathy.value}</output>
+          </span>
+        </label>
+        <label class="vk-field vk-check">
+          <input name="consent" type="checkbox" disabled checked=${vkForm.fields.consent.value}>
+          <span>consent to proceed</span>
         </label>
         <label class="vk-field vk-field-wide">
           <span class="vk-field-label">question 01</span>
@@ -173,9 +217,10 @@ import {
       if (vkStartedAt === null) vkStartedAt = now;
       const elapsed = (now - vkStartedAt) / 1000;
       const time = elapsed % (vkTotal + vkHold);
-      for (const step of vkSteps) vkSetField(step.key, vkValueAt(step, time));
+      const values = vkValuesAt(time);
+      for (const [key, value] of Object.entries(values)) vkSetField(key, value);
 
-      let index = vkSteps.findIndex((step) => time < step.start + step.duration + vkGap);
+      let index = vkSteps.findIndex((step) => time < step.start + step.duration + step.gap);
       if (index < 0) index = vkSteps.length;
       if (index !== vkPlayback.peek()) vkPlayback.set(index);
       vkRaf = requestAnimationFrame(vkFrame);
