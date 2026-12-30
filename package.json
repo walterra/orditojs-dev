@@ -9,9 +9,11 @@
 		"build": "astro build",
 		"postbuild": "node scripts/check-deploy-artifacts.mjs dist --clean",
 		"preview": "astro preview",
+		"sync:docs": "node scripts/sync-ordito-docs.mjs",
 		"check": "astro check",
 		"check:deploy": "node scripts/check-deploy-artifacts.mjs dist",
-		"test:deploy": "node --test scripts/test-deploy-artifacts.mjs"
+		"test:deploy": "node --test scripts/test-deploy-artifacts.mjs",
+		"test:docs": "node --test scripts/test-sync-ordito-docs.mjs"
 	},
 	"dependencies": {
 		"astro": "5.10.1"

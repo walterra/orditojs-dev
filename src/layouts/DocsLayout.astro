@@ -1,0 +1,117 @@
+---
+import { render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import {
+	docsPath,
+	docsSlug,
+	docsTitle,
+	sortDocsEntries,
+} from "../docs-utils";
+
+interface Props {
+	entry: CollectionEntry<"docs">;
+	entries: CollectionEntry<"docs">[];
+}
+
+const { entry, entries } = Astro.props;
+const { Content } = await render(entry);
+const navigation = sortDocsEntries(entries);
+const currentSlug = docsSlug(entry);
+const title = docsTitle(entry);
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ordito docs — {title}</title>
+<meta name="description" content={`ordito documentation: ${title}`}>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<style is:global>
+.docs-nav .wordmark{text-decoration:none}
+.docs-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:52px;padding-top:42px;padding-bottom:64px;align-items:start}
+.docs-sidebar{position:sticky;top:82px;min-width:0}
+.docs-sidebar .label{display:block;margin-bottom:14px}
+.docs-sidebar ul{list-style:none;display:flex;flex-direction:column;gap:3px}
+.docs-sidebar a{display:block;padding:7px 10px;border-left:2px solid transparent;color:var(--ink-soft);font-size:13px;line-height:1.35;text-decoration:none}
+.docs-sidebar a:hover{color:var(--accent);border-left-color:var(--hairline-strong);text-decoration:none}
+.docs-sidebar a[aria-current="page"]{color:var(--accent);border-left-color:var(--accent);background:var(--accent-soft)}
+.docs-main{min-width:0;max-width:820px}
+.docs-main>.kicker{margin-bottom:28px}
+.docs-prose{color:var(--ink-soft);font-size:15px;line-height:1.72}
+.docs-prose h1{font-size:clamp(2rem,4vw,3rem);line-height:1.08;margin:0 0 22px;color:var(--ink)}
+.docs-prose h2{font-size:1.65rem;line-height:1.2;margin:38px 0 14px;padding-top:20px;border-top:1px solid var(--hairline);color:var(--ink)}
+.docs-prose h3{font-size:1.2rem;line-height:1.25;margin:28px 0 10px;color:var(--ink)}
+.docs-prose h4{font:500 13px/1.4 var(--mono);margin:22px 0 8px;color:var(--accent)}
+.docs-prose p{margin:0 0 16px}
+.docs-prose ul,.docs-prose ol{margin:0 0 18px;padding-left:24px}
+.docs-prose li{margin:6px 0;padding-left:3px}
+.docs-prose li::marker{color:var(--accent)}
+.docs-prose a{color:var(--accent);text-decoration:underline;text-decoration-color:var(--hairline-strong);text-underline-offset:3px;overflow-wrap:anywhere}
+.docs-prose a:hover{text-decoration-color:var(--accent)}
+.docs-prose strong{color:var(--ink);font-weight:600}
+.docs-prose code{font:400 .88em/1.5 var(--mono);color:var(--accent);background:var(--accent-soft);padding:2px 5px;border-radius:3px;overflow-wrap:anywhere}
+.docs-prose pre{margin:20px 0;padding:16px 18px;overflow-x:auto;background:var(--code-bg);border:1px solid var(--hairline-strong);border-radius:4px;color:var(--code-ink);font:400 12.5px/1.65 var(--mono)}
+.docs-prose pre code{padding:0;background:none;color:inherit;font:inherit;overflow-wrap:normal}
+.docs-prose blockquote{margin:20px 0;padding:10px 16px;border-left:2px solid var(--accent);color:var(--ink-soft);background:var(--panel)}
+.docs-prose table{width:100%;margin:20px 0;border-collapse:collapse;font-size:13px}
+.docs-prose th,.docs-prose td{padding:9px 11px;border-bottom:1px solid var(--hairline);text-align:left;vertical-align:top}
+.docs-prose th{color:var(--muted);font:500 10.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;background:var(--panel-2)}
+.docs-prose img{max-width:100%;height:auto}
+.docs-prose hr{border:0;border-top:1px solid var(--hairline);margin:28px 0}
+.docs-footer{border-top:1px solid var(--hairline);padding:24px 0 36px;color:var(--muted);font-size:12px}
+.docs-footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.docs-footer a{color:var(--ink-soft)}
+.docs-footer a:hover{color:var(--accent)}
+@media(max-width:800px){.docs-shell{grid-template-columns:1fr;gap:28px;padding-top:28px}.docs-sidebar{position:static}.docs-sidebar ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.docs-main{max-width:none}}
+@media(max-width:480px){.docs-sidebar ul{grid-template-columns:1fr}.docs-prose{font-size:14px}.docs-prose pre{font-size:11.5px}}
+</style>
+</head>
+<body>
+<div class="scrim" aria-hidden="true"></div>
+<nav class="docs-nav" aria-label="Main navigation">
+  <div class="wrap nav-in">
+    <a class="wordmark" href="/">ordito</a>
+    <div class="nav-links">
+      <a href="/">home</a>
+      <a href="/docs/">documentation</a>
+    </div>
+    <a class="github-link" href="https://github.com/walterra/ordito" aria-label="GitHub">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.42 7.42 0 0 1 8 3.73c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      <span>github</span>
+    </a>
+    <button class="theme-toggle" onclick="const d=document.documentElement; d.dataset.theme = d.dataset.theme==='dark'?'light':'dark'" aria-label="Toggle color theme" title="Toggle color theme">
+      <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+    </button>
+  </div>
+</nav>
+
+<div class="wrap docs-shell">
+  <aside class="docs-sidebar" aria-label="Documentation navigation">
+    <span class="label">documentation</span>
+    <ul>
+      {navigation.map((item) => {
+        const slug = docsSlug(item);
+        return <li><a href={docsPath(slug)} aria-current={currentSlug === slug ? "page" : undefined}>{docsTitle(item)}</a></li>;
+      })}
+    </ul>
+  </aside>
+  <main class="docs-main">
+    <div class="kicker">ordito / documentation</div>
+    <article class="docs-prose"><Content /></article>
+  </main>
+</div>
+
+<footer class="docs-footer">
+  <div class="wrap">
+    <span>ordito documentation · synced from walterra/ordito</span>
+    <span><a href="/">← back to the site</a> · <a href="https://github.com/walterra/ordito">source on GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>

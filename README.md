@@ -40,9 +40,47 @@ pnpm dev
 Open <http://localhost:4321>. Create a production build with `pnpm build`; the
 output is in `dist/`.
 
+## Documentation sync
+
+The documentation pages are generated from a separate `walterra/ordito`
+checkout. By default the sync script reads `../ordito` (relative to this site
+repository) and writes `src/content/docs/`; that generated directory is ignored
+by Git. Sync before checking or building the docs:
+
+```sh
+node scripts/sync-ordito-docs.mjs
+pnpm check
+pnpm build
+```
+
+Pass the ordito checkout as a positional argument, or set `ORDITO_DIR`. For the
+documentation worktree, use `ORDITO_DIR=../ordito-docs` or pass `../ordito-docs`
+as the path:
+
+```sh
+ORDITO_DIR=../ordito-docs node scripts/sync-ordito-docs.mjs
+# or
+node scripts/sync-ordito-docs.mjs ../ordito-docs
+```
+
+The GitHub links use `ORDITO_REF` (default `main`); the equivalent CLI option is
+`--ref`. A commit SHA can be used instead of a branch or tag:
+
+```sh
+node scripts/sync-ordito-docs.mjs /path/to/ordito --ref <sha>
+# or
+ORDITO_DIR=/path/to/ordito ORDITO_REF=<sha> pnpm sync:docs
+```
+
+`ORDITO_OUTPUT_DIR` can override the generated content directory for a local
+validation run. The sync rewrites links between docs files to `/docs/` routes,
+and links to repository files and package READMEs to GitHub URLs at the selected
+ref. External links are left unchanged.
+
 ## Checks
 
 ```sh
+pnpm test:docs
 pnpm check
 pnpm test:deploy
 pnpm build
@@ -54,9 +92,13 @@ credentials in `dist/`.
 
 ## Deploy
 
-The GitHub Actions workflow in `.github/workflows/main.yml` builds and deploys
-`dist/` on pushes to `main`, using the repository's SSH deployment secrets. No
-local `.deployrc` is required. Do not commit deployment credentials.
+The GitHub Actions workflow in `.github/workflows/main.yml` builds and uploads
+a verified `dist/` artifact. A push to the site's `main` branch or the hourly
+site-only schedule enters the deployment job and deploys that artifact using
+the repository's SSH deployment secrets. The schedule keeps production docs
+in sync with ordito `main`. Pull requests and manual dispatch build preview
+artifacts without deploying; manual dispatch can select `ordito_ref`/`ordito_sha`.
+No local `.deployrc` is required. Do not commit deployment credentials.
 
 ## Design language
 
