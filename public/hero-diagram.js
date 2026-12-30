@@ -8,13 +8,14 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
  */
 const root = document.getElementById("hero-kernel");
 if (root) {
-  const PEOPLE = ["Ada", "Grace", "Linus", "HAL"];
-  const QUERIES = ["a", "ad", "HAL", ""];
+  // Famous pop-culture AI characters used as synthetic search results.
+  const AI_CHARACTERS = ["HAL", "Data", "Marvin", "GLaDOS"];
+  const QUERIES = ["h", "ha", "hal", ""];
   const STAGE_SECONDS = 1.5;
   const FRAME_MS = 33;
   const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
 
-  const query = signal("a");
+  const query = signal("h");
   const phase = signal(motionQuery.matches ? STAGE_SECONDS * 2.35 : 0);
   const stage = signal(motionQuery.matches ? 2 : 0);
   const reducedMotion = signal(motionQuery.matches);
@@ -23,9 +24,21 @@ if (root) {
 
   const rows = computed(() => {
     const needle = query().toLowerCase();
-    return PEOPLE.filter((name) => name.toLowerCase().includes(needle));
+    return AI_CHARACTERS.filter((name) => name.toLowerCase().includes(needle));
   });
   const rowText = computed(() => rows().join(" · ") || "no matches");
+  const rowLines = computed(() => {
+    const names = rows();
+    if (names.length === 0) return ["no matches", ""];
+    if (names.length <= 2) return [names.join(" · "), ""];
+    const split = Math.ceil(names.length / 2);
+    return [
+      names.slice(0, split).join(" · "),
+      names.slice(split).join(" · "),
+    ];
+  });
+  const rowLine1 = computed(() => rowLines()[0]);
+  const rowLine2 = computed(() => rowLines()[1]);
   const signalValue = computed(() => `search = ${JSON.stringify(query())}`);
 
   // This effect observes the same computed row summary as the view. It runs
@@ -128,7 +141,7 @@ if (root) {
           <text x="378" y="91">wake</text>
           <text x="478" y="204">bind</text>
           <text x="294" y="184">schedule</text>
-          <text x="378" y="263">flush</text>
+          <text x="378" y="263" text-anchor="middle">flush</text>
         </g>
         <circle class="kernel-pulse" cx=${pulseX} cy=${pulseY} r="4" opacity=${pulseOpacity} aria-hidden="true"></circle>
 
@@ -160,7 +173,10 @@ if (root) {
           <rect x="396" y="238" width="142" height="76" rx="5"></rect>
           <text class="kernel-node-kicker" x="410" y="259">04 · COMMIT</text>
           <text class="kernel-node-title" x="410" y="283">dom</text>
-          <text class="kernel-node-value" x="410" y="302">${rowText}</text>
+          <text class="kernel-node-value" x="410" y="296">
+            <tspan x="410">${rowLine1}</tspan>
+            <tspan x="410" dy="13">${rowLine2}</tspan>
+          </text>
         </g>
       </svg>
     </div>
