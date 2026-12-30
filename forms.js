@@ -133,12 +133,14 @@ import {
   });
   const vkFieldDirtyOn = (key) => computed(() => vkForm.fields[key].dirty());
   const vkFieldTouchedOn = (key) => computed(() => vkForm.fields[key].touched());
+  const vkFieldDirtyLabel = (key) => computed(() => vkForm.fields[key].dirty() ? "dirty" : "clean");
+  const vkFieldTouchedLabel = (key) => computed(() => vkForm.fields[key].touched() ? "touched" : "untouched");
   const vkFieldRows = keyed(vkFieldKeys, { key: (key) => key }, (key) => html`<div class="vk-state-row" data-state=${vkFieldState(key)}>
     <span class="vk-state-name">${key}</span>
     <code class="vk-state-value">${vkFieldValue(key)}</code>
     <span class="vk-state-flags">
-      <span class="vk-flag" data-on=${vkFieldDirtyOn(key)}>dirty</span>
-      <span class="vk-flag" data-on=${vkFieldTouchedOn(key)}>touched</span>
+      <span class="vk-flag" data-on=${vkFieldDirtyOn(key)}>${vkFieldDirtyLabel(key)}</span>
+      <span class="vk-flag" data-on=${vkFieldTouchedOn(key)}>${vkFieldTouchedLabel(key)}</span>
     </span>
     <span class="vk-state-error" hidden=${vkFieldErrorHidden(key)}>${vkFieldError(key)}</span>
   </div>`);
@@ -314,7 +316,7 @@ import {
       </details>
       <div class="vk-state-head"><span>field signals</span><span>value · dirty · touched</span></div>
       <div class="vk-state-list">${vkFieldRows}</div>
-      <div class="vk-inspector-note">value.set() updates the signal and its version; dirty follows that version. touched changes through touchAll() or user interaction.</div>
+      <div class="vk-inspector-note">startup seeding and playback use value.set(), so dirty starts true; touched stays false until touchAll() or user interaction.</div>
     </aside>
   </div>`;
 
