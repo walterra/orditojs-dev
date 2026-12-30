@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ordito — the web framework for agents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "@orditojs/core": "https://esm.sh/@orditojs/core@0.11.3",
+    "@orditojs/charts": "https://esm.sh/@orditojs/charts@0.1.0?deps=@orditojs/core@0.11.3"
+  }
+}
+</script>
+</head>
+<body>
+
+<div class="scrim" aria-hidden="true"></div>
+
+<nav>
+  <div class="wrap nav-in">
+    <span class="wordmark">ordito</span>
+    <div class="nav-links">
+      <a href="#why">why</a>
+      <a href="#model">model</a>
+      <a href="#code">code</a>
+      <a href="#oscillograph">scope</a>
+      <a href="#forms">forms</a>
+      <a href="#agents">for agents</a>
+      <a href="#packages">packages</a>
+    </div>
+    <a class="github-link" href="https://github.com/walterra/ordito" aria-label="GitHub">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.42 7.42 0 0 1 8 3.73c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      <span>github</span>
+    </a>
+    <button class="theme-toggle" onclick="const d=document.documentElement; d.dataset.theme = d.dataset.theme==='dark'?'light':'dark'" aria-label="Toggle color theme" title="Toggle color theme">
+      <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+    </button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">zero-dependency core · no vdom · fine-grained reactivity</div>
+    <div class="hero-grid" style="margin-top:0">
+      <div>
+        <h1>ordito.<br><em>the web framework for agents.</em></h1>
+        <p class="lede">ordito is an experimental ui framework for data-heavy
+        web apps: change one thing, and exactly that part of the page rerenders —
+        no diffing, no wasted work, nothing surprising. built for a high
+        performance, small footprint: a dependency-free core, and dom updates
+        that stay proportional to what actually changed. every line is written
+        by agents, for agents. strict enough to bet a page on.</p>
+        <p class="hero-prompt-label">give these instructions to your agent.</p>
+        <blockquote class="hero-prompt">
+          “Read https://github.com/walterra/ordito — README.md and AGENTS.md first —
+          then use @orditojs/core to build me [what you want].”
+        </blockquote>
+        <div class="install"><span class="dollar">$</span> npm install @orditojs/core <button>copy</button></div>
+      </div>
+      <div class="code">
+        <div class="code-head"><span class="dot"></span>search.ts<span style="margin-left:auto">typescript</span></div>
+        <pre><span class="k">import</span> { signal, computed, resource, html, mount } <span class="k">from</span> <span class="s">"@orditojs/core"</span>;
+
+<span class="k">const</span> search = <span class="f">signal</span>(<span class="s">""</span>);
+
+<span class="c">// remote state is a node: keyed, deduped, stale-while-revalidate</span>
+<span class="k">const</span> users = <span class="f">resource</span>(
+  <span class="k">async</span> (abort) =&gt; (<span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api/users?q=${<span class="f">search</span>()}`</span>, { signal: abort })).json(),
+  { key: <span class="s">"team"</span>, swr: <span class="s">60_000</span> },
+);
+
+<span class="c">// the view is bindings, not a tree you re-render</span>
+<span class="k">const</span> rows = <span class="f">computed</span>(() =&gt;
+  (users().data ?? []).<span class="f">map</span>((u) =&gt; html&lt;<span class="s">`&lt;li&gt;${u.name}&lt;/li&gt;`</span>&gt;),
+);
+
+<span class="f">mount</span>(view, document.body);</pre>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="why" style="border-top:1px solid var(--hairline)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">01</span> why ordito — three things it does well</div>
+    </div>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="label accent-label">01 · reactivity</div>
+        <h3>change one thing, exactly that wakes.</h3>
+        <p>fine-grained, pull-based state. computeds run only when observed, only
+        when a dependency changed. no vdom, no diffing, no wasted reruns — the
+        dom sees exactly the change and nothing else. ever.</p>
+      </div>
+      <div class="pillar">
+        <div class="label accent-label">02 · data</div>
+        <h3>remote state is a node, not a promise.</h3>
+        <p>keyed resources dedupe: same key = one request, one cache entry. swr
+        windows, background revalidation, abort-on-supersede, and optimistic
+        mutations that declare what they invalidate.</p>
+      </div>
+      <div class="pillar">
+        <div class="label accent-label">03 · forms</div>
+        <h3>the schema is the state.</h3>
+        <p>per-field validation on change, one ranked error channel, dirty
+        tracking by version stamp. submit as a transaction that applies server
+        field errors back into the form.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="model">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">02</span> the model — spec sheet</div>
+      <h2>one graph. three layers. nine surfaces.</h2>
+    </div>
+    <div class="spec-sheet">
+      <table class="layers">
+        <thead><tr><th></th><th>layer</th><th>primitives</th><th>contract</th></tr></thead>
+        <tbody>
+          <tr><td class="idx">01</td><td class="layer">Kernel</td><td class="prims">signal · computed · effect · batch · effectScope</td><td class="note">versioned signals. pull-based computeds: run only when observed, only when a dependency changed. effects flush once per tick.</td></tr>
+          <tr><td class="idx">02</td><td class="layer">Resource</td><td class="prims">resource · mutation · invalidateResource</td><td class="note">keyed fetches. swr windows. background revalidation. abort-on-supersede. optimistic transactions that declare what they invalidate.</td></tr>
+          <tr><td class="idx">03</td><td class="layer">Form</td><td class="prims">object · string · number · boolean · createForm</td><td class="note">the schema is the state. per-field validation on change. one ranked error channel. version-stamped dirty tracking.</td></tr>
+          <tr><td class="idx">04</td><td class="layer">Dom</td><td class="prims">html · component · mount · keyed</td><td class="note">fine-grained bindings, no vdom. keyed lists reconcile by identity — nodes move, never re-create.</td></tr>
+          <tr><td class="idx">05</td><td class="layer">Compiler</td><td class="prims">compile · parseMarkup</td><td class="note">markup parsed once into pure-string IR. identical binding semantics. no dom during parse.</td></tr>
+          <tr><td class="idx">06</td><td class="layer">Data</td><td class="prims">table · query</td><td class="note">columnar versioned handles. borrowed columns. zero-copy slices. lazy first-party query engine.</td></tr>
+          <tr><td class="idx">07</td><td class="layer">SSR</td><td class="prims">renderToString · dehydrate · rehydrate · hydrate</td><td class="note">string rendering. resource-cache resumability. dom-adopt hydration preserving node identity.</td></tr>
+          <tr><td class="idx">08</td><td class="layer">Wire</td><td class="prims">encodeTable · decodeTable</td><td class="note">versioned binary IPC. zero-copy numeric columns. arrow reader lives in @orditojs/arrow.</td></tr>
+          <tr><td class="idx">09</td><td class="layer">Devtools</td><td class="prims">startTracing</td><td class="note">effect-run and dom-write counters. “changing X wakes exactly {Y}” as a testable assertion.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="code">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">03</span> the api — the whole contract fits on one card</div>
+      <h2>the view is bindings.</h2>
+    </div>
+    <div class="code-2">
+      <div class="code">
+        <div class="code-head"><span class="dot"></span>dashboard.ts<span style="margin-left:auto">typescript</span></div>
+        <pre><span class="c">// optimistic writes declare what they invalidate</span>
+<span class="k">const</span> rename = <span class="f">mutation</span>({
+  <span class="k">async</span> run({ id, name }) { <span class="k">return</span> <span class="f">api</span>(<span class="s">`/users/${id}`</span>, { name }); },
+  optimistic: (row, name) =&gt; ({ ...row, name }),
+  invalidates: [<span class="s">"team"</span>],
+});
+
+<span class="c">// traced. this assertion runs in CI.</span>
+<span class="f">startTracing</span>();
+<span class="f">search</span>(<span class="s">"ada"</span>);
+<span class="f">assert</span>(domWrites === <span class="s">3</span>); <span class="c">// exactly three nodes touched</span></pre>
+      </div>
+      <div class="rules">
+        <div class="label">binding rules — an interpolated value is:</div>
+        <ol>
+          <li><span class="n">1</span><span><b>signal / computed</b> → reactive binding (text, attribute, two-way input)</span></li>
+          <li><span class="n">2</span><span><b>plain function</b> → event listener on <code>on*</code> attributes</span></li>
+          <li><span class="n">3</span><span><b>TemplateResult</b> → nested insertion</span></li>
+          <li><span class="n">4</span><span><b>array</b> → list rendering; <code>keyed()</code> for changing lists</span></li>
+          <li><span class="n">5</span><span><b>anything else</b> → <code>String(value)</code></span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="live">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">04</span> see it live — 480 posts, one reactive graph</div>
+      <h2>click a bar. click a city. drag the map.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">synthetic posts
+      from the weavers' corner of bluesky. filter by hour, city or a
+      dragged-out region — every chart, counter and row re-binds through plain
+      signals. drag across the histogram to brush an hour range; drag a box
+      over the map; double-click clears it. no third-party chart library, no bundler: this
+      block is ordito + @orditojs/charts, our own package, loaded from a CDN.</p>
+    </div>
+    <div id="demo"></div>
+  </div>
+</section>
+
+<section id="oscillograph">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">05</span> oscillograph — a benchtop instrument, a live graph</div>
+      <h2>turn the knobs. weave the signal.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">a simulated digital phosphor oscilloscope with a metal chassis,
+      recessed CRT, BNC inputs, and four harmonic layers per channel. every control
+      stays on the panel: select a layer, tune its ratio, gain, phase and waveform,
+      then weave the stack. time, math and spectrum readouts stay visible together;
+      one phase signal animates the traces and stops when you scroll away.</p>
+    </div>
+    <div id="oscillograph-demo"></div>
+  </div>
+</section>
+
+<section id="forms">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">06</span> forms — schema is the state</div>
+      <h2>the voight-kampff test.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">a fictional blade runner
+      conducts a Voight-Kampff test, played back automatically. every control is disabled; underneath,
+      a real ordito form owns the values, validation and dirty tracking. the
+      playback writes through the form's field signals and simulates each edit
+      with touch(); the right-hand graph reads those same signals — no mock
+      state, no submit path. location offers
+      autocomplete suggestions; the email field deliberately fails validation
+      once, then the playback corrects it.</p>
+    </div>
+    <div id="forms-demo"></div>
+  </div>
+</section>
+
+<section id="agents">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">07</span> for agents — where ordito really shines</div>
+      <h2>give your agent the repo.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">ordito was
+      built for exactly this handoff: a contract in
+      <a href="https://github.com/walterra/ordito/blob/main/AGENTS.md">AGENTS.md</a>,
+      the model in the README, and behavior as executable assertions in the tests.
+      your agent gets the repo, the rules, and the verification path — not a
+      human-oriented tour of the implementation.</p>
+    </div>
+    <div class="install" style="max-width:min(640px,100%)"><span class="dollar">&gt;</span>
+      <span id="agent-prompt">read https://github.com/walterra/ordito — AGENTS.md first — then use @orditojs/core to build me [what you want]</span>
+      <button onclick="const t=document.getElementById('agent-prompt').textContent; navigator.clipboard?.writeText(t); this.textContent='copied'; setTimeout(()=>this.textContent='copy',1500)">copy</button>
+    </div>
+    <div class="agent-notes">
+      <div class="agent-note"><b>AGENTS.md</b> is the contributor contract — hard rules, verify-first, the guard tests. your agent obeys it better than most humans do.</div>
+      <div class="agent-note"><b>the tests are the spec.</b> every claim on this page runs in CI: “change one thing, exactly that wakes” is an assertion, not a slogan.</div>
+      <div class="agent-note"><b>zero runtime dependencies.</b> your agent can inspect and test every layer without adding a dependency chain.</div>
+    </div>
+  </div>
+</section>
+
+<section id="packages">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">08</span> the family — eight first-party packages</div>
+      <h2>not an ecosystem. a family.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">every
+      package is first-party and peers on core — one shared kernel instance, never
+      two. six of the eight ship with literally zero runtime dependencies; the two
+      that don’t wrap exactly one thing each: markdown brings the unified
+      stack (remark / rehype), testing brings @testing-library/dom. nothing
+      hidden, everything declared.</p>
+    </div>
+    <div class="pkg-grid">
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/core">
+        <div class="pkg-name">@orditojs/core</div>
+        <p>the framework: fine-grained state, keyed resources, schema-native forms, zero-vdom runtime.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/charts">
+        <div class="pkg-name">@orditojs/charts</div>
+        <p>reactive svg charts from columnar data. theme-agnostic, csp-safe, no chart library underneath.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/ui-components">
+        <div class="pkg-name">@orditojs/ui-components</div>
+        <p>the component kit: button, modal, dropdown, popover, tabs, badge, field, navbar. themed by a small hand-written css system.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/react-adapter">
+        <div class="pkg-name">@orditojs/react-adapter</div>
+        <p>react interop: hooks that consume ordito state through useSyncExternalStore. bring ordito into a react app, or the reverse.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/markdown">
+        <div class="pkg-name">@orditojs/markdown</div>
+        <p>commonmark + gfm rendered to template results, on the unified stack. sanitized by default, compiled once per source.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/icons">
+        <div class="pkg-name">@orditojs/icons</div>
+        <p>tree-shakable, per-icon modules. vendored starter sets: heroicons outline plus a first-party ui set.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/arrow">
+        <div class="pkg-name">@orditojs/arrow</div>
+        <p>arrow ipc stream reader: decodes streams into zero-copy ordito tables. credits the apache arrow project.</p>
+      </a>
+      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/testing">
+        <div class="pkg-name">@orditojs/testing</div>
+        <p>deterministic tests: testing-library queries bound to render()/settle(). no wall-clock sleeps.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">09</span> get started</div>
+      <h2 style="font-size:1.85rem">install and go.</h2>
+      <p style="font-size:13.5px; color:var(--ink-soft); max-width:56ch">one
+command, dependency-free core. install it and let your agent build against a
+small, explicit API — no runtime dependency chain to manage.</p>
+    </div>
+    <div class="hero-actions" style="margin-bottom:14px">
+      <div class="install" style="margin-top:0"><span class="dollar">$</span> npm install @orditojs/core</div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://github.com/walterra/ordito#readme">read the readme →</a>
+      <a class="btn btn-ghost" href="https://github.com/walterra/ordito">browse the source</a>
+    </div>
+  </div>
+</section>
+
+<aside id="cloth-readout" class="wrap cloth-readout" aria-label="Reactive cloth readout"></aside>
+
+<footer>
+  <div class="wrap footer-grid">
+    <div class="footer-about">
+      <div><span class="wordmark" style="font-size:14px">ordito</span> — the web framework for agents.</div>
+      <div>© 2027. MIT licensed. grown by agents with pure local inference on DGX Spark.</div>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:8px">packages</div>
+      <ul class="footer-links">
+        <li><a href="https://www.npmjs.com/package/@orditojs/core">@orditojs/core</a></li>
+        <li>@orditojs/charts · testing · markdown</li>
+        <li>ui-components · react-adapter</li>
+        <li>arrow · icons</li>
+      </ul>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:8px">source</div>
+      <ul class="footer-links">
+        <li><a href="https://github.com/walterra/ordito">github</a></li>
+        <li><a href="https://github.com/walterra/ordito/issues">issues</a></li>
+        <li><a href="https://github.com/walterra/ordito/releases">releases</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:8px">project</div>
+      <ul class="footer-links">
+        <li><a href="https://github.com/walterra/ordito/blob/main/README.md">readme</a></li>
+        <li><a href="https://github.com/walterra/ordito/blob/main/LICENSE">license</a></li>
+        <li><a href="https://github.com/walterra/ordito/blob/main/AGENTS.md">agents.md</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<!-- ================= the cloth: a live ordito app =================
+     one signal (phase) · one computed (the weave field) · one canvas effect
+     rAF advances phase inside batch() at a gentle throttle; the effect paints
+     both ASCII layers to one canvas and pauses while a demo is in view. -->
+<script type="module" src="/cloth.js"></script>
+<script type="module" src="/demo.js"></script>
+<script type="module" src="/forms.js"></script>
+<script type="module" src="/oscillograph.js"></script>
+</body>
+</html>
