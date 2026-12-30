@@ -355,9 +355,9 @@ small, explicit API — no runtime dependency chain to manage.</p>
 </footer>
 
 <!-- ================= the cloth: a live ordito app =================
-     one signal (phase) · one computed (the weave field) · one effect (diff & paint)
-     rAF advances phase inside batch() → one flush per frame → the effect
-     writes only the rows whose glyphs actually changed. -->
+     one signal (phase) · one computed (the weave field) · one canvas effect
+     rAF advances phase inside batch() at a gentle throttle; the effect paints
+     both ASCII layers to one canvas and pauses while a demo is in view. -->
 <script type="module" src="/cloth.js"></script>
 <script type="module" src="/demo.js"></script>
 <script type="module" src="/forms.js"></script>

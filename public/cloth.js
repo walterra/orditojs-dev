@@ -1,21 +1,34 @@
 import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
 
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const seed = Math.random() * 1000;           // a different cloth every load
 const LINE_H = 15;
+const CLOTH_FRAME_MS = 125;                  // ~8 gentle weave passes/s
+const READOUT_INTERVAL_MS = 1000;
+const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---- ordito state ----
-const dims = signal({ cols: 0, rows: 0 });   // grid size (recomputed on resize)
-const phase = signal(seed);                  // animation time
-const glyphWrites = signal(0);               // live readouts (bound below)
+const dims = signal({ cols: 0, rows: 0, width: 0, height: 0, dpr: 1 });
+const phase = signal(seed + (motionQuery.matches ? 42 : 0));
+const reducedMotion = signal(motionQuery.matches);
+const demoPaused = signal(false);
+const glyphWrites = signal(0);               // live readouts, refreshed at 1 Hz
 const rowWrites = signal(0);
 const passes = signal(0);
 
-// ---- structure mounted through ordito's html runtime ----
-mount(html`<div class="weave" aria-hidden="true"></div>`, document.body);
-mount(html`<div class="weave-warp" aria-hidden="true"></div>`, document.body);
-const weaveEl = document.querySelector(".weave");
-const warpEl = document.querySelector(".weave-warp");
+// One canvas carries both ASCII layers. This avoids two full-screen DOM
+// compositing layers and, more importantly, avoids thousands of text-node writes.
+mount(html`<canvas class="weave" aria-hidden="true"></canvas>`, document.body);
+const weaveEl = document.querySelector("canvas.weave");
+const ctx = weaveEl.getContext("2d");
+let coolColor = "rgba(157,192,202,.30)";
+let saffronColor = "rgba(240,163,43,.30)";
+
+function readColors() {
+  const styles = getComputedStyle(document.documentElement);
+  coolColor = styles.getPropertyValue("--warp-glyph").trim() || coolColor;
+  saffronColor = styles.getPropertyValue("--thread-glyph").trim() || saffronColor;
+}
+readColors();
 
 // ---- measure the monospace grid once ----
 function measureCharW() {
@@ -30,9 +43,18 @@ function measureCharW() {
 let charW = 7.3;
 function relayout() {
   charW = measureCharW();
-  const cols = Math.min(280, Math.ceil(innerWidth / charW) + 2);
-  const rows = Math.min(110, Math.ceil(innerHeight / LINE_H) + 2);
-  batch(() => dims.set({ cols, rows }));
+  const width = innerWidth;
+  const height = innerHeight;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const cols = Math.min(280, Math.ceil(width / charW) + 2);
+  const rows = Math.min(110, Math.ceil(height / LINE_H) + 2);
+  weaveEl.width = Math.round(width * dpr);
+  weaveEl.height = Math.round(height * dpr);
+  weaveEl.style.width = `${width}px`;
+  weaveEl.style.height = `${height}px`;
+  // A new object deliberately invalidates the computed field when only the
+  // canvas backing store or DPR changes.
+  batch(() => dims.set({ cols, rows, width, height, dpr }));
 }
 
 // ---- the generative field ----
@@ -91,80 +113,158 @@ const cloth = computed(() => {
     cool[r] = coolLine;
     saff[r] = saffLine;
   }
-  return { cool, saff };
+  return { cool, saff, cols, rows };
 });
 
-const weave = computed(() => cloth().cool);
-const warp = computed(() => cloth().saff);
+// ---- one canvas effect paints both layers ----
+// Keep the diff counters for the readout, but do not write them to ordito on
+// every pass: the visible readout is refreshed at most once per second.
+let previous = { cols: -1, rows: -1, cool: [], saff: [] };
+let pendingGlyphs = 0;
+let pendingRows = 0;
+let pendingPasses = 0;
+let lastReadout = 0;
 
-// ---- paint: one effect per layer, diffed to the glyph ----
-function makePainter(weaveEl, field) {
-  let rowNodes = [];
-  let prev = [];
-  let builtFor = -1;
-  function buildRows(n) {
-    weaveEl.textContent = "";
-    rowNodes = new Array(n);
-    for (let i = 0; i < n; i++) {
-      const el = document.createElement("div");
-      el.className = weaveEl.classList.contains("weave-warp") ? "weave-warp-row" : "weave-row";
-      el.appendChild(document.createTextNode(""));
-      weaveEl.appendChild(el);
-      rowNodes[i] = el.firstChild;
-    }
-    prev = new Array(n).fill("");
-    builtFor = n;
-  }
-  return () => {
-    const rows = field();                       // tracks dims + phase
-    const n = rows.length;
-    if (builtFor !== n) { buildRows(n); }
-    let glyphs = 0, touched = 0;
-    for (let i = 0; i < n; i++) {
-      const next = rows[i], old = prev[i];
-      if (next === old) continue;                // untouched row: zero writes
-      touched++;
-      for (let j = 0; j < next.length; j++) {
-        if (next.charCodeAt(j) !== old.charCodeAt(j)) glyphs++;
-      }
-      prev[i] = next;
-      rowNodes[i].data = next;                   // only changed rows are written
-    }
-    batch(() => {
-      glyphWrites.set(glyphWrites() + glyphs);
-      rowWrites.set(rowWrites() + touched);
-      passes.update(v => v + 1);
-    });
-  };
+function flushReadout(force = false) {
+  const now = performance.now();
+  if (!force && (now - lastReadout < READOUT_INTERVAL_MS || pendingPasses === 0)) return;
+  if (pendingPasses === 0 && !force) return;
+  const glyphs = pendingGlyphs;
+  const rows = pendingRows;
+  const count = pendingPasses;
+  pendingGlyphs = 0;
+  pendingRows = 0;
+  pendingPasses = 0;
+  lastReadout = now;
+  batch(() => {
+    glyphWrites.set(glyphWrites.peek() + glyphs);
+    rowWrites.set(rowWrites.peek() + rows);
+    passes.set(passes.peek() + count);
+  });
 }
 
-effect(makePainter(weaveEl, weave));
-effect(makePainter(warpEl, warp));
+function changedGlyphs(next, old) {
+  let changed = 0;
+  for (let i = 0; i < next.length; i++) {
+    if (next[i] !== old[i]) changed++;
+  }
+  return changed;
+}
+
+function paintCloth(field) {
+  const { cool, saff, cols, rows, } = field;
+  const { width, height, dpr } = dims.peek();
+  if (!width || !height || !rows || !cols) return;
+
+  let glyphs = 0;
+  let touched = 0;
+  if (previous.cols !== cols || previous.rows !== rows) {
+    previous = { cols, rows, cool: new Array(rows).fill(""), saff: new Array(rows).fill("") };
+  }
+  for (let r = 0; r < rows; r++) {
+    const coolChanged = cool[r] !== previous.cool[r];
+    const saffChanged = saff[r] !== previous.saff[r];
+    if (coolChanged || saffChanged) touched++;
+    if (coolChanged) glyphs += changedGlyphs(cool[r], previous.cool[r]);
+    if (saffChanged) glyphs += changedGlyphs(saff[r], previous.saff[r]);
+    previous.cool[r] = cool[r];
+    previous.saff[r] = saff[r];
+  }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.font = '400 12px "IBM Plex Mono", ui-monospace, monospace';
+  ctx.textBaseline = "top";
+  ctx.fillStyle = coolColor;
+  for (let r = 0; r < rows; r++) ctx.fillText(cool[r], 0, r * LINE_H);
+  ctx.fillStyle = saffronColor;
+  for (let r = 0; r < rows; r++) ctx.fillText(saff[r], 0, r * LINE_H);
+
+  pendingGlyphs += glyphs;
+  pendingRows += touched;
+  pendingPasses += 1;
+  flushReadout();
+}
+
+effect(() => paintCloth(cloth()));
 
 // ---- the live readout, bound with ordito templates ----
 // Keep this in normal flow after the quickstart section; it must never cover
 // the demos or form controls like the old fixed overlay did.
+const readoutNote = computed(() => reducedMotion()
+  ? " · frozen: prefers-reduced-motion"
+  : demoPaused() ? " · paused: demo in view" : "");
 const clothReadout = document.getElementById("cloth-readout");
 if (clothReadout) {
-  mount(html`<div class="weave-chip">the cloth behind this page is <b>ordito</b> itself — one signal, one computed weaving two threads, one effect, batched per frame. last pass: <b>${glyphWrites}</b> glyphs changed · <b>${rowWrites}</b> rows written · pass <b>${passes}</b>${reduce ? " · frozen: prefers-reduced-motion" : ""}</div>`, clothReadout);
+  mount(html`<div class="weave-chip">the cloth behind this page is <b>ordito</b> itself — one signal, one computed weaving two threads, one canvas effect. last pass: <b>${glyphWrites}</b> glyphs changed · <b>${rowWrites}</b> rows changed · pass <b>${passes}</b>${readoutNote}</div>`, clothReadout);
 }
 
-// ---- drive: rAF advances phase inside batch() → one flush per frame ----
-if (reduce) {
-  phase.set(seed + 42);                        // one static weave
-} else {
-  let last = 0;
-  const frame = (now) => {
-    if (now - last > 66) {                     // ~15 weave passes/s
-      last = now;
-      batch(() => phase.set(seed + now / 1000));
-    }
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
+// ---- drive: rAF advances phase inside batch(), with demo-aware pausing ----
+let clothRaf = null;
+let lastFrame = 0;
+const visibleDemos = new Set();
+
+function shouldAnimate() {
+  return !reducedMotion.peek() && !demoPaused.peek() && !document.hidden;
 }
+
+function syncAnimation() {
+  if (clothRaf !== null) cancelAnimationFrame(clothRaf);
+  clothRaf = null;
+  lastFrame = 0;
+  flushReadout(true);
+  if (shouldAnimate()) clothRaf = requestAnimationFrame(frame);
+}
+
+function frame(now) {
+  clothRaf = null;
+  if (!shouldAnimate()) return;
+  if (now - lastFrame >= CLOTH_FRAME_MS) {
+    lastFrame = now;
+    batch(() => phase.set(seed + now / 1000));
+  }
+  clothRaf = requestAnimationFrame(frame);
+}
+
+if ("IntersectionObserver" in window) {
+  const demoObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visibleDemos.add(entry.target.id);
+      else visibleDemos.delete(entry.target.id);
+    }
+    const paused = visibleDemos.size > 0;
+    if (demoPaused.peek() !== paused) demoPaused.set(paused);
+    syncAnimation();
+  }, { threshold: 0.02 });
+  for (const id of ["live", "oscillograph", "forms"]) {
+    const section = document.getElementById(id);
+    if (section) demoObserver.observe(section);
+  }
+}
+
+document.addEventListener("visibilitychange", syncAnimation);
+if (typeof motionQuery.addEventListener === "function") {
+  motionQuery.addEventListener("change", (event) => {
+    reducedMotion.set(event.matches);
+    if (event.matches) batch(() => phase.set(seed + 42));
+    syncAnimation();
+  });
+} else if (typeof motionQuery.addListener === "function") {
+  motionQuery.addListener((event) => {
+    reducedMotion.set(event.matches);
+    if (event.matches) batch(() => phase.set(seed + 42));
+    syncAnimation();
+  });
+}
+
+const themeObserver = new MutationObserver(() => {
+  readColors();
+  if (dims.peek().cols) batch(() => dims.set({ ...dims.peek() }));
+});
+themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 relayout();
 document.fonts?.ready?.then(relayout);
+syncAnimation();
 let rt;
 addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(relayout, 250); });

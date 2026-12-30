@@ -20,13 +20,15 @@ deployment pipeline, while the demos do not need a runtime bundler.
 | `public/world.js`       | Committed Natural Earth map geometry and projection.   |
 
 The cloth (`public/cloth.js`) is not decoration bolted on: it is one `signal`, one
-`computed`, one diffed `effect` from `@orditojs/core`, batched per frame — the
-framework rendering its own demo, from a CDN ESM import. The oscillograph
+`computed`, one canvas `effect` from `@orditojs/core`, batched per throttled
+frame — the framework rendering its own demo, from a CDN ESM import. It pauses
+while a demo is in view and refreshes its readout at 1 Hz. The oscillograph
 (`public/oscillograph.js`) is a continuous metal-chassis instrument with nine
 knobs, BNC inputs, and four independently tunable harmonic layers per channel.
-Time, math, and spectrum readouts stay visible together. One animated phase
-signal updates the computed SVG traces; its frame loop stops while offscreen or
-when reduced motion is requested.
+Time, math, and spectrum readouts stay visible together. Numeric samples are
+painted to canvas; the math trace reuses channel samples and the spectrum is
+cached offscreen. Its frame loop stops while offscreen or when reduced motion
+is requested.
 
 ## Local development
 

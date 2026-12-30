@@ -42,12 +42,8 @@
   .sec-num{font:500 11px/1 var(--mono); color:var(--accent)}
   .label{font:500 10.5px/1 var(--mono); letter-spacing:.13em; text-transform:uppercase; color:var(--muted)}
 
-  /* ============ the cloth: ascii weave field (rendered by ordito) ============ */
-  .weave{position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none; user-select:none}
-  .weave-row{white-space:pre; font:400 12px/15px var(--mono); color:var(--warp-glyph); height:15px}
-  /* the ordito warp: saffron threads over the cool ground, woven in */
-  .weave-warp{position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none; user-select:none}
-  .weave-warp-row{white-space:pre; font:400 12px/15px var(--mono); color:var(--thread-glyph); height:15px}
+  /* ============ the cloth: ascii weave field (canvas-rendered by ordito) ============ */
+  .weave{position:fixed; inset:0; z-index:-2; display:block; width:100%; height:100%; overflow:hidden; pointer-events:none; user-select:none}
   .scrim{position:fixed; inset:0; z-index:-1; pointer-events:none; background:
     linear-gradient(var(--scrim), var(--scrim)),
     radial-gradient(120% 100% at 50% 110%, transparent 40%, var(--scrim) 100%)}
@@ -207,16 +203,8 @@
   .scope-screen::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.48) 100%),linear-gradient(115deg,rgba(255,255,255,.055),transparent 28%)}
   .scope-screen::after{content:"";position:absolute;inset:-10px 0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0,rgba(0,0,0,.22) 1px,transparent 1px,transparent 4px);opacity:.65;animation:scope-scan 8s linear infinite;animation-play-state:paused}
   .scope-screen[data-active="true"]::after{animation-play-state:running}
-  .scope-svg{position:relative;z-index:1;display:block;width:100%;height:100%;color:var(--scope-phosphor)}
-  .scope-trace{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px currentColor)}
-  .scope-trace-glow{stroke-width:9;opacity:.16;filter:blur(5px)}
-  .scope-trace-ch1{color:var(--scope-ch1)}.scope-trace-ch2{color:var(--scope-ch2)}.scope-trace-ch3{color:var(--scope-ch3)}.scope-trace-math{color:var(--scope-math);stroke-width:1.35;opacity:.85}.scope-trace-spectrum{color:var(--scope-phosphor);stroke-width:1.35}
-  /* Both readouts are always present; the spectrum is an inset, not a tab. */
-  .scope-time-layer,.scope-spectrum-layer,.scope-math-layer{display:block}
-  .scope-spectrum-layer{color:var(--scope-phosphor);pointer-events:none}
-  .scope-marker-line{stroke:currentColor;stroke-width:1;stroke-dasharray:3 5;opacity:.55}
-  .scope-spectrum-marker path{fill:none;stroke:currentColor;stroke-width:1.5}
-  .scope-marker-text{fill:currentColor;font:500 10px var(--mono);letter-spacing:.08em}
+  /* The canvas paints the grid, traces, spectrum, and marker. */
+  .scope-canvas{position:relative;z-index:1;display:block;width:100%;height:100%}
   .scope-hud{position:absolute;z-index:3;left:16px;right:16px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;color:var(--scope-phosphor);font:500 9px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 7px currentColor}
   .scope-hud-top{top:14px}.scope-hud-bottom{bottom:32%}
   .scope-screen[data-channel="ch1"] .scope-hud{color:var(--scope-ch1)}

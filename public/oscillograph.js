@@ -5,8 +5,8 @@
  * stack of harmonic layers; the selected layer can be retuned independently.
  * A single phase signal advances the time and math traces inside batch() while
  * the section is visible. The deterministic spectrum stays visible alongside
- * them, and a single-sweep mode holds after one cycle. No canvas, network, or
- * additional package.
+ * them, and a single-sweep mode holds after one cycle. Numeric samples are
+ * painted to canvas with a cached spectrum; no network or additional package.
  */
 import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
 
@@ -20,7 +20,22 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
     const SCOPE_HEIGHT = 360;
     const SCOPE_MID = SCOPE_HEIGHT / 2;
     const SCOPE_AMPLITUDE = 126;
-    const SCOPE_SEGMENTS = 360;
+    const SCOPE_SEGMENTS = 240;
+    const SPECTRUM_SEGMENTS = 180;
+    const SCOPE_FRAME_MS = 1000 / 30;
+    const WAVE_TABLE_SIZE = 4096;
+    const INV_TAU = 1 / TAU;
+    const sineTable = new Float32Array(WAVE_TABLE_SIZE + 1);
+    const triangleTable = new Float32Array(WAVE_TABLE_SIZE + 1);
+    for (let index = 0; index <= WAVE_TABLE_SIZE; index += 1) {
+      const angle = (index / WAVE_TABLE_SIZE) * TAU;
+      sineTable[index] = Math.sin(angle);
+      triangleTable[index] = (2 / Math.PI) * Math.asin(Math.sin(angle));
+    }
+    const spectrumNoise = new Float32Array(SPECTRUM_SEGMENTS + 1);
+    for (let index = 0; index <= SPECTRUM_SEGMENTS; index += 1) {
+      spectrumNoise[index] = Math.sin(index * 12.9898);
+    }
     const channelNames = ["ch1", "ch2", "ch3"];
     const channelDefaults = {
       ch1: {
@@ -80,14 +95,26 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const reducedMotion = signal(motionQuery.matches);
 
+    function tableWave(table, angle) {
+      const cycle = angle * INV_TAU;
+      const index = (cycle - Math.floor(cycle)) * WAVE_TABLE_SIZE;
+      const i = Math.min(WAVE_TABLE_SIZE - 1, index | 0);
+      const fraction = index - i;
+      return table[i] + (table[i + 1] - table[i]) * fraction;
+    }
+
+    function fastSin(angle) {
+      return tableWave(sineTable, angle);
+    }
+
     function scopeWave(type, angle) {
-      if (type === "square") return Math.sin(angle) >= 0 ? 1 : -1;
+      if (type === "square") return fastSin(angle) >= 0 ? 1 : -1;
       if (type === "saw") {
-        const cycle = ((angle / TAU) % 1 + 1) % 1;
+        const cycle = ((angle * INV_TAU) % 1 + 1) % 1;
         return cycle * 2 - 1;
       }
-      if (type === "triangle") return (2 / Math.PI) * Math.asin(Math.sin(angle));
-      return Math.sin(angle);
+      if (type === "triangle") return tableWave(triangleTable, angle);
+      return fastSin(angle);
     }
 
     function readLayer(layer) {
@@ -101,13 +128,26 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
     }
 
     function readChannel(channel) {
-      return {
+      const layers = channel.layers.map(readLayer);
+      const definition = {
         frequency: channel.frequency(),
         amplitude: channel.amplitude(),
         phase: channel.phase(),
         weave: channel.weave(),
-        layers: channel.layers.map(readLayer),
+        layers,
       };
+      // These values are constant for a computed evaluation. Prepare them once
+      // instead of recalculating them for every sample and harmonic layer.
+      definition.phaseRad = (definition.phase * Math.PI) / 180;
+      let totalAmplitude = 0;
+      layers.forEach((layer, index) => {
+        layer.phaseRad = (layer.phase * Math.PI) / 180;
+        layer.direction = index % 2 === 0 ? 1 : -1;
+        layer.weavePhase = definition.weave * layer.direction * (0.18 + index * 0.08);
+        if (layer.enabled) totalAmplitude += layer.amplitude;
+      });
+      definition.normalizer = Math.max(1, totalAmplitude);
+      return definition;
     }
 
     // A layer is a harmonic component of one channel. Weave adds alternating
@@ -115,40 +155,38 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
     // drawing four unrelated sine waves.
     function sampleChannel(definition, positionAngle, now) {
       let value = 0;
-      let totalAmplitude = 0;
-      const baseAngle = positionAngle + (definition.phase * Math.PI) / 180;
-      definition.layers.forEach((layer, index) => {
-        if (!layer.enabled) return;
-        const direction = index % 2 === 0 ? 1 : -1;
-        const weavePhase = definition.weave * direction * (0.18 + index * 0.08);
-        const modulation = definition.weave * 0.12 * Math.sin(positionAngle * (index + 1) * 0.5 + now * direction);
-        const layerAngle = baseAngle * layer.ratio + now * layer.ratio + (layer.phase * Math.PI) / 180 + weavePhase + modulation;
-        const weaveGain = 1 + definition.weave * 0.16 * Math.sin(positionAngle * (index + 1) + now * direction);
+      const baseAngle = positionAngle + definition.phaseRad;
+      const layers = definition.layers;
+      for (let index = 0; index < layers.length; index += 1) {
+        const layer = layers[index];
+        if (!layer.enabled) continue;
+        const direction = layer.direction;
+        const modulation = definition.weave * 0.12 * fastSin(positionAngle * (index + 1) * 0.5 + now * direction);
+        const layerAngle = baseAngle * layer.ratio + now * layer.ratio + layer.phaseRad + layer.weavePhase + modulation;
+        const weaveGain = 1 + definition.weave * 0.16 * fastSin(positionAngle * (index + 1) + now * direction);
         value += scopeWave(layer.waveform, layerAngle) * layer.amplitude * weaveGain;
-        totalAmplitude += layer.amplitude;
-      });
-      return value / Math.max(1, totalAmplitude);
+      }
+      return value / definition.normalizer;
     }
 
     function makeWaveData(channel) {
       const definition = readChannel(channel);
       const now = phase();
-      let path = "";
+      const values = new Float32Array(SCOPE_SEGMENTS + 1);
       let sumSquares = 0;
       let peak = 0;
       for (let index = 0; index <= SCOPE_SEGMENTS; index += 1) {
         const position = index / SCOPE_SEGMENTS;
         const positionAngle = position * TAU * definition.frequency;
         const value = sampleChannel(definition, positionAngle, now);
-        const x = position * SCOPE_WIDTH;
-        const y = SCOPE_MID - value * definition.amplitude * SCOPE_AMPLITUDE;
-        path += `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
+        values[index] = value;
         sumSquares += value * value;
         peak = Math.max(peak, Math.abs(value));
       }
       const samples = SCOPE_SEGMENTS + 1;
       return {
-        path,
+        values,
+        amplitude: definition.amplitude,
         rms: Math.sqrt(sumSquares / samples) * definition.amplitude,
         peak: peak * definition.amplitude,
       };
@@ -158,51 +196,42 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
       name,
       computed(() => makeWaveData(channels[name])),
     ]));
-    const wavePaths = Object.fromEntries(channelNames.map((name) => [
-      name,
-      computed(() => waveData[name]().path),
-    ]));
     const mathData = computed(() => {
-      const definitions = channelNames.map((name) => readChannel(channels[name]));
-      const now = phase();
+      // Reuse the channel samples instead of evaluating every harmonic twice.
+      const channelValues = channelNames.map((name) => waveData[name]().values);
       const gain = mathGain();
-      let path = "";
+      const values = new Float32Array(SCOPE_SEGMENTS + 1);
       let sumSquares = 0;
       let peak = 0;
       for (let index = 0; index <= SCOPE_SEGMENTS; index += 1) {
-        const position = index / SCOPE_SEGMENTS;
         let value = 0;
-        for (const definition of definitions) {
-          value += sampleChannel(definition, position * TAU * definition.frequency, now);
-        }
+        for (const samples of channelValues) value += samples[index];
         value *= gain;
-        const x = position * SCOPE_WIDTH;
-        const y = SCOPE_MID - value * SCOPE_AMPLITUDE;
-        path += `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
+        values[index] = value;
         sumSquares += value * value;
         peak = Math.max(peak, Math.abs(value));
       }
       const samples = SCOPE_SEGMENTS + 1;
-      return { path, rms: Math.sqrt(sumSquares / samples), peak };
+      return { values, rms: Math.sqrt(sumSquares / samples), peak };
     });
-    const mathPath = computed(() => mathData().path);
 
-    function makeSpectrumPath() {
+    function makeSpectrumData() {
       // Read each signal once per computed evaluation, not once per sample.
       const definitions = channelNames.map((name) => readChannel(channels[name]));
-      let path = "";
+      const points = new Float32Array((SPECTRUM_SEGMENTS + 1) * 2);
       let peakEnergy = -Infinity;
       let peakIndex = 0;
-      for (let index = 0; index <= SCOPE_SEGMENTS; index += 1) {
-        const x = (index / SCOPE_SEGMENTS) * SCOPE_WIDTH;
-        const position = index / SCOPE_SEGMENTS;
-        let energy = 0.018 + 0.012 * (0.5 + 0.5 * Math.sin(index * 12.9898));
+      for (let index = 0; index <= SPECTRUM_SEGMENTS; index += 1) {
+        const x = (index / SPECTRUM_SEGMENTS) * SCOPE_WIDTH;
+        const position = index / SPECTRUM_SEGMENTS;
+        let energy = 0.018 + 0.012 * (0.5 + 0.5 * spectrumNoise[index]);
         for (const definition of definitions) {
           const fundamental = definition.frequency / 12;
-          definition.layers.forEach((layer, layerIndex) => {
-            if (!layer.enabled) return;
+          for (let layerIndex = 0; layerIndex < definition.layers.length; layerIndex += 1) {
+            const layer = definition.layers[layerIndex];
+            if (!layer.enabled) continue;
             const center = fundamental * layer.ratio;
-            if (center > 1.04) return;
+            if (center > 1.04) continue;
             const width = 0.004 + layer.ratio * 0.0012;
             const distance = (position - center) / width;
             const falloff = layer.waveform === "triangle" ? layer.ratio * layer.ratio : layer.ratio;
@@ -211,35 +240,28 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
             energy += strength * Math.exp(-distance * distance);
             // Deterministic intermodulation sidebands make the weave visible
             // in spectrum mode without adding random noise or animation.
-            for (const direction of [-1, 1]) {
+            for (let directionIndex = 0; directionIndex < 2; directionIndex += 1) {
+              const direction = directionIndex === 0 ? -1 : 1;
               const sideDistance = (position - center - direction * sideband) / (width * 1.4);
               energy += strength * 0.22 * Math.exp(-sideDistance * sideDistance);
             }
-          });
+          }
         }
         if (energy > peakEnergy) {
           peakEnergy = energy;
           peakIndex = index;
         }
-        const y = 318 - Math.min(1, energy) * 270;
-        path += `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
+        points[index * 2] = x;
+        points[index * 2 + 1] = 318 - Math.min(1, energy) * 270;
       }
       return {
-        path,
-        x: (peakIndex / SCOPE_SEGMENTS) * SCOPE_WIDTH,
+        points,
+        x: (peakIndex / SPECTRUM_SEGMENTS) * SCOPE_WIDTH,
         y: 318 - Math.min(1, peakEnergy) * 270,
       };
     }
 
-    const spectrum = computed(makeSpectrumPath);
-    const spectrumPath = computed(() => spectrum().path);
-    const spectrumMarkerX = computed(() => spectrum().x);
-    const spectrumMarkerY = computed(() => spectrum().y);
-    const spectrumMarkerTransform = computed(() => {
-      const marker = spectrum();
-      return `translate(${marker.x.toFixed(1)} ${marker.y.toFixed(1)})`;
-    });
-    const spectrumMarkerTextY = computed(() => Math.max(18, spectrum().y - 14));
+    const spectrum = computed(makeSpectrumData);
     const scopeTriggerLabel = computed(() => sweepMode() === "single" ? "TRIG · SINGLE" : "TRIG · AUTO");
     const sweepModeLabel = computed(() => sweepMode() === "single" ? "single" : "auto");
     const sweepModePressed = computed(() => sweepMode() === "single" ? "true" : "false");
@@ -334,43 +356,7 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
           <div class="scope-screen-bezel">
             <i class="scope-bezel-screw scope-bezel-screw-tl" aria-hidden="true"></i><i class="scope-bezel-screw scope-bezel-screw-tr" aria-hidden="true"></i>
             <div class="scope-screen" data-active=${scopeInView} data-channel=${selectedChannel}>
-              <svg class="scope-svg" viewBox="0 0 720 360" preserveAspectRatio="none" role="img" aria-label="layered complex-wave oscilloscope display">
-                <defs>
-                  <pattern id="scope-minor-grid" width="36" height="36" patternUnits="userSpaceOnUse">
-                    <path d="M 36 0 L 0 0 0 36" fill="none" stroke="currentColor" stroke-width="1" opacity=".12"></path>
-                  </pattern>
-                  <pattern id="scope-major-grid" width="180" height="180" patternUnits="userSpaceOnUse">
-                    <rect width="180" height="180" fill="url(#scope-minor-grid)"></rect>
-                    <path d="M 180 0 L 0 0 0 180" fill="none" stroke="currentColor" stroke-width="1" opacity=".25"></path>
-                  </pattern>
-                </defs>
-                <rect width="720" height="360" fill="#07150d"></rect>
-                <rect width="720" height="360" fill="url(#scope-major-grid)"></rect>
-                <line x1="0" y1="180" x2="720" y2="180" stroke="currentColor" stroke-width="1" opacity=".32"></line>
-                <line x1="360" y1="0" x2="360" y2="360" stroke="currentColor" stroke-width="1" opacity=".32"></line>
-                <g class="scope-time-layer">
-                  <path class="scope-trace scope-trace-glow scope-trace-ch1" d=${wavePaths.ch1}></path>
-                  <path class="scope-trace scope-trace-ch1" d=${wavePaths.ch1}></path>
-                  <path class="scope-trace scope-trace-glow scope-trace-ch2" d=${wavePaths.ch2}></path>
-                  <path class="scope-trace scope-trace-ch2" d=${wavePaths.ch2}></path>
-                  <path class="scope-trace scope-trace-glow scope-trace-ch3" d=${wavePaths.ch3}></path>
-                  <path class="scope-trace scope-trace-ch3" d=${wavePaths.ch3}></path>
-                  <g class="scope-math-layer">
-                    <path class="scope-trace scope-trace-glow scope-trace-math" d=${mathPath}></path>
-                    <path class="scope-trace scope-trace-math" d=${mathPath}></path>
-                  </g>
-                </g>
-                <g class="scope-spectrum-layer" transform="translate(0 250) scale(1 0.3)">
-                  <rect width="720" height="360" fill="#07150d"></rect>
-                  <rect width="720" height="360" fill="url(#scope-major-grid)"></rect>
-                  <rect x="1" y="1" width="718" height="358" fill="none" stroke="currentColor" stroke-width="2" opacity=".35"></rect>
-                  <path class="scope-trace scope-trace-glow scope-trace-spectrum" d=${spectrumPath}></path>
-                  <path class="scope-trace scope-trace-spectrum" d=${spectrumPath}></path>
-                  <line class="scope-marker-line" x1=${spectrumMarkerX} y1=${spectrumMarkerY} x2=${spectrumMarkerX} y2="318"></line>
-                  <g class="scope-spectrum-marker" transform=${spectrumMarkerTransform}><path d="M0 -7 L5 0 L0 7 L-5 0 Z"></path></g>
-                  <text class="scope-marker-text" x=${spectrumMarkerX} y=${spectrumMarkerTextY}>MKR</text>
-                </g>
-              </svg>
+              <canvas class="scope-canvas" width="720" height="360" role="img" aria-label="layered complex-wave oscilloscope display"></canvas>
               <div class="scope-hud scope-hud-top"><span>${channelPrefix} · COMPLEX · ${layerPrefix}</span><span>${scopeTriggerLabel}</span></div>
               <div class="scope-hud scope-hud-bottom"><span>${amplitudeLabel}</span><span>SWEEP · ${frequencyLabel}</span></div>
               <div class="scope-spectrum-label">spectrum · log</div>
@@ -481,6 +467,179 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
     </div>`;
 
     mount(scopeView, scopeMount);
+
+    // Canvas renderer: the grid and spectrum are cached offscreen. Animation
+    // only draws numeric samples, with no SVG path strings or DOM attributes.
+    const scopeCanvas = scopeMount.querySelector(".scope-canvas");
+    const scopeCtx = scopeCanvas.getContext("2d");
+    const scopeColors = {
+      phosphor: "#b5f58a",
+      ch1: "#b5f58a",
+      ch2: "#63d6a0",
+      ch3: "#d0f56a",
+      math: "#e2f7b0",
+    };
+    const backgroundCanvas = document.createElement("canvas");
+    backgroundCanvas.width = SCOPE_WIDTH;
+    backgroundCanvas.height = SCOPE_HEIGHT;
+    const spectrumCanvas = document.createElement("canvas");
+    spectrumCanvas.width = SCOPE_WIDTH;
+    spectrumCanvas.height = SCOPE_HEIGHT;
+
+    function paintGrid(context, { center = false, border = false } = {}) {
+      context.fillStyle = "#07150d";
+      context.fillRect(0, 0, SCOPE_WIDTH, SCOPE_HEIGHT);
+      context.save();
+      context.strokeStyle = scopeColors.phosphor;
+      context.lineWidth = 1;
+      context.globalAlpha = 0.12;
+      context.beginPath();
+      for (let x = 36; x < SCOPE_WIDTH; x += 36) {
+        context.moveTo(x, 0);
+        context.lineTo(x, SCOPE_HEIGHT);
+      }
+      for (let y = 36; y < SCOPE_HEIGHT; y += 36) {
+        context.moveTo(0, y);
+        context.lineTo(SCOPE_WIDTH, y);
+      }
+      context.stroke();
+      context.globalAlpha = 0.25;
+      context.beginPath();
+      for (let x = 180; x < SCOPE_WIDTH; x += 180) {
+        context.moveTo(x, 0);
+        context.lineTo(x, SCOPE_HEIGHT);
+      }
+      for (let y = 180; y < SCOPE_HEIGHT; y += 180) {
+        context.moveTo(0, y);
+        context.lineTo(SCOPE_WIDTH, y);
+      }
+      context.stroke();
+      if (center) {
+        context.globalAlpha = 0.32;
+        context.beginPath();
+        context.moveTo(0, SCOPE_MID);
+        context.lineTo(SCOPE_WIDTH, SCOPE_MID);
+        context.moveTo(SCOPE_WIDTH / 2, 0);
+        context.lineTo(SCOPE_WIDTH / 2, SCOPE_HEIGHT);
+        context.stroke();
+      }
+      if (border) {
+        context.globalAlpha = 0.35;
+        context.lineWidth = 2;
+        context.strokeRect(1, 1, SCOPE_WIDTH - 2, SCOPE_HEIGHT - 2);
+      }
+      context.restore();
+    }
+
+    paintGrid(backgroundCanvas.getContext("2d"), { center: true });
+
+    function tracePath(context, values, amplitude) {
+      context.beginPath();
+      const samples = values.length - 1;
+      for (let index = 0; index <= samples; index += 1) {
+        const x = (index / samples) * SCOPE_WIDTH;
+        const y = SCOPE_MID - values[index] * amplitude * SCOPE_AMPLITUDE;
+        if (index === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      }
+    }
+
+    function strokeTrace(context, values, amplitude, color, width, alpha = 1) {
+      context.save();
+      context.strokeStyle = color;
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      tracePath(context, values, amplitude);
+      // A wide translucent stroke keeps the phosphor glow without an SVG
+      // filter or a costly canvas blur on every animation pass.
+      context.globalAlpha = alpha * 0.16;
+      context.lineWidth = 9;
+      context.stroke();
+      context.globalAlpha = alpha;
+      context.lineWidth = width;
+      context.stroke();
+      context.restore();
+    }
+
+    function strokePoints(context, points, color, width) {
+      context.save();
+      context.strokeStyle = color;
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      context.beginPath();
+      const samples = points.length / 2 - 1;
+      for (let index = 0; index <= samples; index += 1) {
+        const x = points[index * 2];
+        const y = points[index * 2 + 1];
+        if (index === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      }
+      context.globalAlpha = 0.16;
+      context.lineWidth = 9;
+      context.stroke();
+      context.globalAlpha = 1;
+      context.lineWidth = width;
+      context.stroke();
+      context.restore();
+    }
+
+    function renderSpectrum(data) {
+      const context = spectrumCanvas.getContext("2d");
+      context.clearRect(0, 0, SCOPE_WIDTH, SCOPE_HEIGHT);
+      paintGrid(context, { border: true });
+      strokePoints(context, data.points, scopeColors.phosphor, 1.35);
+      context.save();
+      context.strokeStyle = scopeColors.phosphor;
+      context.globalAlpha = 0.55;
+      context.lineWidth = 1;
+      context.setLineDash([3, 5]);
+      context.beginPath();
+      context.moveTo(data.x, data.y);
+      context.lineTo(data.x, 318);
+      context.stroke();
+      context.restore();
+      context.save();
+      context.strokeStyle = scopeColors.phosphor;
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(data.x, data.y - 7);
+      context.lineTo(data.x + 5, data.y);
+      context.lineTo(data.x, data.y + 7);
+      context.lineTo(data.x - 5, data.y);
+      context.closePath();
+      context.stroke();
+      context.fillStyle = scopeColors.phosphor;
+      context.font = '500 10px "IBM Plex Mono", ui-monospace, monospace';
+      context.fillText("MKR", data.x, Math.max(18, data.y - 14));
+      context.restore();
+    }
+
+    let renderedSpectrum = null;
+    function drawScope(channelData, math, spectrumData) {
+      if (spectrumData !== renderedSpectrum) {
+        renderSpectrum(spectrumData);
+        renderedSpectrum = spectrumData;
+      }
+      scopeCtx.clearRect(0, 0, SCOPE_WIDTH, SCOPE_HEIGHT);
+      scopeCtx.drawImage(backgroundCanvas, 0, 0);
+      channelData.forEach((data, index) => {
+        const name = channelNames[index];
+        strokeTrace(scopeCtx, data.values, data.amplitude, scopeColors[name], 1.8);
+      });
+      strokeTrace(scopeCtx, math.values, 1, scopeColors.math, 1.35, 0.85);
+      scopeCtx.save();
+      scopeCtx.translate(0, 250);
+      scopeCtx.scale(1, 0.3);
+      scopeCtx.drawImage(spectrumCanvas, 0, 0);
+      scopeCtx.restore();
+    }
+
+    effect(() => {
+      const channelData = channelNames.map((name) => waveData[name]());
+      const math = mathData();
+      const spectrumData = spectrum();
+      drawScope(channelData, math, spectrumData);
+    });
 
     const knobInputs = {};
     function knobSource(name) {
@@ -651,9 +810,12 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
     function scopeFrame(now) {
       scopeRaf = null;
       if (!running.peek() || !scopeInView.peek() || reducedMotion.peek()) return;
-      if (scopeLastTime !== null) {
+      if (scopeLastTime === null) {
+        scopeLastTime = now;
+      } else if (now - scopeLastTime >= SCOPE_FRAME_MS) {
         const dt = Math.min((now - scopeLastTime) / 1000, 0.05);
         const nextPhase = phase.peek() + dt * speed.peek() * 1.8;
+        scopeLastTime = now;
         if (sweepMode.peek() === "single" && nextPhase >= TAU) {
           batch(() => {
             phase.set(nextPhase % TAU);
@@ -663,7 +825,6 @@ import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
         }
         batch(() => phase.set(nextPhase % TAU));
       }
-      scopeLastTime = now;
       scopeRaf = requestAnimationFrame(scopeFrame);
     }
 
