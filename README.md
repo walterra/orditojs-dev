@@ -19,9 +19,10 @@ build step, no package manager, no dependencies to install.** The site is:
 The cloth (`cloth.js`) is not decoration bolted on: it is one `signal`, one
 `computed`, one diffed `effect` from `@orditojs/core`, batched per frame — the
 framework rendering its own demo, from a CDN ESM import, no bundler involved.
-The oscillograph (`oscillograph.js`) uses four knobs, a waveform selector, and
-one animated phase signal to update a computed SVG trace. Its frame loop stops
-while offscreen or when reduced motion is requested.
+The oscillograph (`oscillograph.js`) uses three independently controlled
+channels, four knobs, a waveform selector, and time/spectrum views. One animated
+phase signal updates the computed SVG time traces; its frame loop stops while
+offscreen, in spectrum mode, or when reduced motion is requested.
 
 ## Local preview
 
