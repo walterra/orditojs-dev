@@ -22,7 +22,8 @@ import {
   object,
   signal,
   string,
-} from "@orditojs/core";
+  trace,
+} from "./ordito-trace.js";
 
 // Block scope keeps this module's names out of the other inlined demos when
 // the widget build concatenates the page's modules into one script.
@@ -97,10 +98,12 @@ import {
 
   function vkSetField(key, value) {
     if (vkPrevious.get(key) === value) return;
-    vkPrevious.set(key, value);
-    vkForm.fields[key].value.set(value);
-    // Controls are disabled playback, so simulate the user's edit explicitly.
-    vkForm.fields[key].touch();
+    trace.run("form · field write", "write", "form", () => {
+      vkPrevious.set(key, value);
+      vkForm.fields[key].value.set(value);
+      // Controls are disabled playback, so simulate the user's edit explicitly.
+      vkForm.fields[key].touch();
+    });
   }
 
   vkValidateInitial();
@@ -112,8 +115,8 @@ import {
   vkContactValue.peek = () => vkContactSource.peek() ?? "";
   vkContactValue.set = (value) => vkContactSource.set(value);
   vkContactValue.touch = () => vkForm.fields.contact.touch();
-  const vkContactError = computed(() => vkForm.fields.contact.error() ?? "");
-  const vkContactInvalid = computed(() => Boolean(vkForm.fields.contact.error()));
+  const vkContactError = computed(() => vkForm.fields.contact.error() ?? "", "form · contact error");
+  const vkContactInvalid = computed(() => Boolean(vkForm.fields.contact.error()), "form · contact invalid");
 
   const vkLocations = [
     "Los Angeles · 2049",
@@ -121,35 +124,35 @@ import {
     "London · 2049",
     "Tokyo · 2049",
   ];
-  const vkLocationQuery = computed(() => (vkForm.fields.location.value() ?? "").toLowerCase());
-  const vkLocationMatches = computed(() => {
+  const vkLocationQuery = computed(() => (vkForm.fields.location.value() ?? "").toLowerCase(), "form · location query");
+  const vkLocationMatches = computed(() => trace.run("form · location filter", "computed", "form", () => {
     const query = vkLocationQuery().trim();
     if (!query) return [];
     return vkLocations.filter((name) => name.toLowerCase().includes(query)).slice(0, 3);
-  });
+  }), "form · location matches");
   const vkLocationOpen = computed(() => {
     const query = vkLocationQuery().trim();
     return query.length > 0 && query !== "los angeles · 2049" && vkLocationMatches().length > 0;
-  });
-  const vkLocationHidden = computed(() => !vkLocationOpen());
-  const vkLocationRow = (index) => computed(() => vkLocationMatches()[index] ?? "");
-  const vkLocationRowHidden = (index) => computed(() => !vkLocationMatches()[index]);
+  }, "form · location open");
+  const vkLocationHidden = computed(() => !vkLocationOpen(), "form · location hidden");
+  const vkLocationRow = (index) => computed(() => vkLocationMatches()[index] ?? "", "form · location row");
+  const vkLocationRowHidden = (index) => computed(() => !vkLocationMatches()[index], "form · location row hidden");
 
   // The inspector is a view of the form API, not a second state store.
-  const vkFieldValue = (key) => computed(() => {
+  const vkFieldValue = (key) => computed(() => trace.run("form · field serialize", "computed", "form", () => {
     const value = vkForm.fields[key].value();
     return value === undefined ? "undefined" : JSON.stringify(value);
-  });
-  const vkFieldError = (key) => computed(() => vkForm.fields[key].error() ?? "");
-  const vkFieldErrorHidden = (key) => computed(() => vkForm.fields[key].error() === undefined);
+  }), "form · field value");
+  const vkFieldError = (key) => computed(() => vkForm.fields[key].error() ?? "", "form · field error");
+  const vkFieldErrorHidden = (key) => computed(() => vkForm.fields[key].error() === undefined, "form · field error hidden");
   const vkFieldState = (key) => computed(() => {
     if (vkForm.fields[key].error() !== undefined) return "error";
     return vkForm.fields[key].dirty() ? "dirty" : "clean";
-  });
-  const vkFieldDirtyOn = (key) => computed(() => vkForm.fields[key].dirty());
-  const vkFieldTouchedOn = (key) => computed(() => vkForm.fields[key].touched());
-  const vkFieldDirtyLabel = (key) => computed(() => vkForm.fields[key].dirty() ? "dirty" : "clean");
-  const vkFieldTouchedLabel = (key) => computed(() => vkForm.fields[key].touched() ? "touched" : "untouched");
+  }, "form · field state");
+  const vkFieldDirtyOn = (key) => computed(() => vkForm.fields[key].dirty(), "form · field dirty");
+  const vkFieldTouchedOn = (key) => computed(() => vkForm.fields[key].touched(), "form · field touched");
+  const vkFieldDirtyLabel = (key) => computed(() => vkForm.fields[key].dirty() ? "dirty" : "clean", "form · dirty label");
+  const vkFieldTouchedLabel = (key) => computed(() => vkForm.fields[key].touched() ? "touched" : "untouched", "form · touched label");
   const vkFieldRows = keyed(vkFieldKeys, { key: (key) => key }, (key) => html`<div class="vk-state-row" data-state=${vkFieldState(key)}>
     <span class="vk-state-name">${key}</span>
     <code class="vk-state-value">${vkFieldValue(key)}</code>
@@ -159,22 +162,22 @@ import {
     </span>
     <span class="vk-state-error" hidden=${vkFieldErrorHidden(key)}>${vkFieldError(key)}</span>
   </div>`);
-  const vkValuesJson = computed(() => JSON.stringify(vkForm.values(), null, 2));
-  const vkValuesSummary = computed(() => {
+  const vkValuesJson = computed(() => trace.run("form · values serialize", "computed", "form", () => JSON.stringify(vkForm.values(), null, 2)), "form · values JSON");
+  const vkValuesSummary = computed(() => trace.run("form · values summarize", "computed", "form", () => {
     const values = vkForm.values();
     const defined = Object.values(values).filter((value) => value !== undefined).length;
     return `${defined} / ${vkFieldKeys.length} defined`;
-  });
-  const vkValid = computed(() => vkForm.valid());
-  const vkValidText = computed(() => vkValid() ? "true" : "false");
-  const vkValidAttr = computed(() => vkValid() ? "valid" : "invalid");
-  const vkDirtyText = computed(() => vkForm.dirty() ? "true" : "false");
-  const vkTouchedText = computed(() => vkForm.touched() ? "true" : "false");
-  const vkBusyText = computed(() => vkForm.busy() ? "true" : "false");
-  const vkErrorCount = computed(() => vkFieldKeys.reduce(
+  }), "form · values summary");
+  const vkValid = computed(() => vkForm.valid(), "form · valid");
+  const vkValidText = computed(() => vkValid() ? "true" : "false", "form · valid text");
+  const vkValidAttr = computed(() => vkValid() ? "valid" : "invalid", "form · valid attribute");
+  const vkDirtyText = computed(() => vkForm.dirty() ? "true" : "false", "form · dirty text");
+  const vkTouchedText = computed(() => vkForm.touched() ? "true" : "false", "form · touched text");
+  const vkBusyText = computed(() => vkForm.busy() ? "true" : "false", "form · busy text");
+  const vkErrorCount = computed(() => trace.run("form · error count", "computed", "form", () => vkFieldKeys.reduce(
     (count, key) => count + (vkForm.fields[key].error() === undefined ? 0 : 1),
     0,
-  ));
+  )), "form · error count");
 
   // A deterministic timeline: type each field, pause, then move on. The
   // timeline loops after a hold so the section is a playback, not a one-shot
@@ -217,8 +220,8 @@ import {
     const index = vkPlayback();
     if (index >= vkSteps.length) return "playback complete";
     return `playback · ${String(index + 1).padStart(2, "0")} / ${String(vkSteps.length).padStart(2, "0")}`;
-  });
-  const vkFormState = computed(() => vkValid() ? "schema valid" : "schema invalid");
+  }, "form · playback label");
+  const vkFormState = computed(() => vkValid() ? "schema valid" : "schema invalid", "form · form state");
 
   const vkView = html`<div class="vk-workspace">
     <form class="vk-form" aria-label="Fictional Voight-Kampff test">
@@ -361,31 +364,45 @@ import {
 
   const vkReduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (vkReduce) {
+    trace.reset("form");
+    trace.begin("form");
     vkResetPlayback();
     for (const step of vkSteps) vkSetField(step.key, step.value);
-    vkPlayback.set(vkSteps.length);
+    trace.run("form · playback write", "write", "form", () => vkPlayback.set(vkSteps.length));
   } else if (vkMountPoint) {
     let vkRaf = null;
     let vkStartedAt = null;
     let vkLastTime = null;
 
-    function vkFrame(now) {
+    function vkFrameBody(now) {
       if (vkStartedAt === null) vkStartedAt = now;
       const elapsed = (now - vkStartedAt) / 1000;
       const time = elapsed % (vkTotal + vkHold);
-      if (vkLastTime !== null && time < vkLastTime) vkResetPlayback();
+      if (vkLastTime !== null && time < vkLastTime) {
+        trace.reset("form");
+        trace.begin("form");
+        vkResetPlayback();
+      }
       vkLastTime = time;
       const values = vkValuesAt(time);
       for (const [key, value] of Object.entries(values)) vkSetField(key, value);
 
       let index = vkSteps.findIndex((step) => time < step.start + step.duration + step.gap);
       if (index < 0) index = vkSteps.length;
-      if (index !== vkPlayback.peek()) vkPlayback.set(index);
+      if (index !== vkPlayback.peek()) {
+        trace.run("form · playback write", "write", "form", () => vkPlayback.set(index));
+      }
       vkRaf = requestAnimationFrame(vkFrame);
+    }
+
+    function vkFrame(now) {
+      trace.run("form · playback frame", "frame", "form", () => vkFrameBody(now));
     }
 
     function vkStart() {
       if (vkRaf !== null) return;
+      trace.reset("form");
+      trace.begin("form");
       vkResetPlayback();
       vkStartedAt = null;
       vkLastTime = null;

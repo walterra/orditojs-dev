@@ -190,6 +190,17 @@
       block is ordito + @orditojs/charts, our own package, loaded from a CDN.</p>
     </div>
     <div id="demo"></div>
+    <div class="flame-panel" data-flame-panel="crossfilter">
+      <div class="flame-panel-head">
+        <span class="label">live flame graph · POC</span>
+        <div class="flame-panel-actions">
+          <span class="flame-status">waiting</span>
+          <button class="flame-reset" type="button" data-flame-reset="crossfilter" aria-label="reset crossfilter flame graph">reset</button>
+        </div>
+      </div>
+      <canvas class="flame-canvas" width="1200" height="240" role="img" aria-label="live crossfilter reactive flame graph"></canvas>
+      <p class="flame-note">current run · left start → right now · reactive + DOM write/mutation-delivery spans · not a CPU profile</p>
+    </div>
   </div>
 </section>
 
@@ -205,6 +216,17 @@
       one phase signal animates the traces and stops when you scroll away.</p>
     </div>
     <div id="oscillograph-demo"></div>
+    <div class="flame-panel" data-flame-panel="oscillator">
+      <div class="flame-panel-head">
+        <span class="label">live flame graph · POC</span>
+        <div class="flame-panel-actions">
+          <span class="flame-status">waiting</span>
+          <button class="flame-reset" type="button" data-flame-reset="oscillator" aria-label="reset oscillograph flame graph">reset</button>
+        </div>
+      </div>
+      <canvas class="flame-canvas" width="1200" height="240" role="img" aria-label="live oscillograph reactive flame graph"></canvas>
+      <p class="flame-note">current run · left start → right now · reactive + DOM write/mutation-delivery spans · not a CPU profile</p>
+    </div>
   </div>
 </section>
 
@@ -223,6 +245,17 @@
       once, then the playback corrects it.</p>
     </div>
     <div id="forms-demo"></div>
+    <div class="flame-panel" data-flame-panel="form">
+      <div class="flame-panel-head">
+        <span class="label">live flame graph · POC</span>
+        <div class="flame-panel-actions">
+          <span class="flame-status">waiting</span>
+          <button class="flame-reset" type="button" data-flame-reset="form" aria-label="reset form flame graph">reset</button>
+        </div>
+      </div>
+      <canvas class="flame-canvas" width="1200" height="240" role="img" aria-label="live form reactive flame graph"></canvas>
+      <p class="flame-note">current run · left start → right now · reactive + DOM write/mutation-delivery spans · not a CPU profile</p>
+    </div>
   </div>
 </section>
 
@@ -358,6 +391,7 @@ small, explicit API — no runtime dependency chain to manage.</p>
      one signal (phase) · one computed (the weave field) · one canvas effect
      rAF advances phase inside batch() at a gentle throttle; the effect paints
      both ASCII layers to one canvas and pauses while a demo is in view. -->
+<script type="module" src="/flamegraph.js"></script>
 <script type="module" src="/cloth.js"></script>
 <script type="module" src="/demo.js"></script>
 <script type="module" src="/forms.js"></script>
