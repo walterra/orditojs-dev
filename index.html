@@ -11,8 +11,8 @@
 <script type="importmap">
 {
   "imports": {
-    "@orditojs/core": "https://esm.sh/@orditojs/core@0.11.1",
-    "@orditojs/charts": "https://esm.sh/@orditojs/charts@0.1.0?deps=@orditojs/core@0.11.1"
+    "@orditojs/core": "https://esm.sh/@orditojs/core@0.11.3",
+    "@orditojs/charts": "https://esm.sh/@orditojs/charts@0.1.0?deps=@orditojs/core@0.11.3"
   }
 }
 </script>
@@ -179,7 +179,7 @@
 <section id="live">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">04</span> see it live — 240 posts, one reactive graph</div>
+      <div class="kicker"><span class="sec-num">04</span> see it live — 480 posts, one reactive graph</div>
       <h2>click a bar. click a city. drag the map.</h2>
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">synthetic posts
       from the weavers' corner of bluesky. filter by hour, city or a
@@ -200,8 +200,9 @@
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">a fictional blade runner
       conducts a Voight-Kampff test, played back automatically. every control is disabled; underneath,
       a real ordito form owns the values, validation and dirty tracking. the
-      playback writes through the form's field signals; the right-hand graph
-      reads those same signals — no mock state, no submit path. location offers
+      playback writes through the form's field signals and simulates each edit
+      with touch(); the right-hand graph reads those same signals — no mock
+      state, no submit path. location offers
       autocomplete suggestions; the email field deliberately fails validation
       once, then the playback corrects it.</p>
     </div>
@@ -222,7 +223,7 @@
       the dependency-free core means your agent can read the whole kernel —
       nothing is abstracted away it can’t see.</p>
     </div>
-    <div class="install" style="max-width:640px"><span class="dollar">&gt;</span>
+    <div class="install" style="max-width:min(640px,100%)"><span class="dollar">&gt;</span>
       <span id="agent-prompt">read https://github.com/walterra/ordito — AGENTS.md first — then use @orditojs/core to build me [what you want]</span>
       <button onclick="const t=document.getElementById('agent-prompt').textContent; navigator.clipboard?.writeText(t); this.textContent='copied'; setTimeout(()=>this.textContent='copy',1500)">copy</button>
     </div>

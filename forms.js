@@ -2,15 +2,16 @@
  * orditojs.dev — a read-only form playback.
  *
  * This is a real ordito form, not a collection of animated divs. The schema
- * owns the fields; the playback writes through their value signals and the
- * ordito html runtime binds those signals to disabled controls. There is no
- * submit path and the injected fetch implementation cannot make a request.
+ * owns the fields; initialValues establishes the clean baseline and playback
+ * writes through their value signals, explicitly simulating each edit with
+ * touch(). The ordito html runtime binds those signals to disabled controls.
+ * There is no submit path and the injected fetch implementation cannot make
+ * a request.
  *
  * The section is a fictional Blade Runner / Voight-Kampff intake. Questions
  * and names are original; the spelling is Voight-Kampff.
  */
 import {
-  batch,
   boolean,
   computed,
   createForm,
@@ -39,12 +40,6 @@ import {
     answer2: string().min(1),
   });
 
-  const vkForm = createForm(vkSchema, {
-    url: "/__voight_kampff_playback__",
-    fetchImpl: async () => {
-      throw new Error("read-only playback form: no request allowed");
-    },
-  });
   const vkFieldKeys = Object.keys(vkSchema.shape);
 
   // name, final value. The number field is animated as a number, not a string.
@@ -73,23 +68,42 @@ import {
       : "";
   }
 
-  // createForm starts with undefined values. Seed empty values directly so
-  // the inputs never render the string "undefined" before playback begins.
-  batch(() => {
-    for (const step of vkSteps) {
-      vkForm.fields[step.key].value.set(vkInitial[step.key]);
-    }
+  // initialValues establishes a clean, untouched baseline. The optional
+  // contact field remains undefined and is presented as an empty input below.
+  const vkForm = createForm(vkSchema, {
+    url: "/__voight_kampff_playback__",
+    fetchImpl: async () => {
+      throw new Error("read-only playback form: no request allowed");
+    },
+    initialValues: vkInitial,
   });
 
   const vkPrevious = new Map(
     vkSteps.map((step) => [step.key, vkInitial[step.key]]),
   );
 
+  // The core initialization API deliberately does not run presence validation.
+  // Validate each scalar without touchAll() so the blank initial form is
+  // honestly invalid while every field remains untouched.
+  function vkValidateInitial() {
+    for (const key of vkFieldKeys) void vkForm.fields[key].validate();
+  }
+
+  function vkResetPlayback() {
+    vkForm.reset();
+    for (const step of vkSteps) vkPrevious.set(step.key, vkInitial[step.key]);
+    vkValidateInitial();
+  }
+
   function vkSetField(key, value) {
     if (vkPrevious.get(key) === value) return;
     vkPrevious.set(key, value);
     vkForm.fields[key].value.set(value);
+    // Controls are disabled playback, so simulate the user's edit explicitly.
+    vkForm.fields[key].touch();
   }
+
+  vkValidateInitial();
 
   // The optional email field starts undefined; this writable reactive wrapper
   // presents an empty input without putting the string "undefined" in it.
@@ -97,6 +111,7 @@ import {
   const vkContactValue = () => vkContactSource() ?? "";
   vkContactValue.peek = () => vkContactSource.peek() ?? "";
   vkContactValue.set = (value) => vkContactSource.set(value);
+  vkContactValue.touch = () => vkForm.fields.contact.touch();
   const vkContactError = computed(() => vkForm.fields.contact.error() ?? "");
   const vkContactInvalid = computed(() => Boolean(vkForm.fields.contact.error()));
 
@@ -316,7 +331,7 @@ import {
       </details>
       <div class="vk-state-head"><span>field signals</span><span>value · dirty · touched</span></div>
       <div class="vk-state-list">${vkFieldRows}</div>
-      <div class="vk-inspector-note">startup seeding and playback use value.set(), so dirty starts true; touched stays false until touchAll() or user interaction.</div>
+      <div class="vk-inspector-note">initialValues starts clean and untouched; playback simulates each edit with value.set() + touch(), so dirty and touched follow the timeline.</div>
     </aside>
   </div>`;
 
@@ -325,16 +340,20 @@ import {
 
   const vkReduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (vkReduce) {
+    vkResetPlayback();
     for (const step of vkSteps) vkSetField(step.key, step.value);
     vkPlayback.set(vkSteps.length);
   } else if (vkMountPoint) {
     let vkRaf = null;
     let vkStartedAt = null;
+    let vkLastTime = null;
 
     function vkFrame(now) {
       if (vkStartedAt === null) vkStartedAt = now;
       const elapsed = (now - vkStartedAt) / 1000;
       const time = elapsed % (vkTotal + vkHold);
+      if (vkLastTime !== null && time < vkLastTime) vkResetPlayback();
+      vkLastTime = time;
       const values = vkValuesAt(time);
       for (const [key, value] of Object.entries(values)) vkSetField(key, value);
 
@@ -346,7 +365,9 @@ import {
 
     function vkStart() {
       if (vkRaf !== null) return;
+      vkResetPlayback();
       vkStartedAt = null;
+      vkLastTime = null;
       vkRaf = requestAnimationFrame(vkFrame);
     }
 
@@ -354,6 +375,7 @@ import {
       if (vkRaf !== null) cancelAnimationFrame(vkRaf);
       vkRaf = null;
       vkStartedAt = null;
+      vkLastTime = null;
     }
 
     if ("IntersectionObserver" in window) {

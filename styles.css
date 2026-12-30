@@ -93,7 +93,7 @@
   .hero-prompt-label{margin:0 0 8px; color:var(--muted); font:400 12px/1.5 var(--sans)}
   .hero-prompt{margin:0 0 16px; padding:10px 14px; border-left:2px solid var(--accent); color:var(--ink-soft); font:400 13px/1.6 var(--mono); max-width:58ch}
   .hero-actions{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px}
-  .install{display:inline-flex; align-items:center; gap:12px; background:var(--code-bg); color:var(--code-ink); font:400 12.5px/1 var(--mono); padding:10px 13px; border-radius:3px}
+  .install{display:inline-flex; min-width:0; overflow-wrap:anywhere; align-items:center; gap:12px; background:var(--code-bg); color:var(--code-ink); font:400 12.5px/1 var(--mono); padding:10px 13px; border-radius:3px}
   .install .dollar{color:var(--code-dim)}
   .install button{background:none; border:none; color:var(--code-dim); cursor:pointer; font:400 10.5px/1 var(--mono); padding-left:10px; border-left:1px solid rgba(233,228,216,.15)}
   .install button:hover{color:var(--code-ink)}
@@ -186,6 +186,7 @@
   @media (max-width:960px){ .pillars{grid-template-columns:1fr} }
 
   /* ============ forms: read-only Voight-Kampff playback ============ */
+  #forms{position:relative;z-index:6} /* keep the fixed cloth readout behind the form */
   #forms-demo{margin-top:20px}
   .vk-workspace{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:18px;align-items:start}
   .vk-inspector{min-width:0;border:1px solid var(--hairline-strong);border-radius:4px;background:var(--panel);overflow:hidden}
