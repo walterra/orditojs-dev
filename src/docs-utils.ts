@@ -20,7 +20,7 @@ export function docsPath(slug: string): string {
 		.filter(Boolean)
 		.map((segment) => encodeURIComponent(segment))
 		.join("/");
-	return route ? `/docs/${route}` : "/docs/";
+	return route ? `/docs/${route}` : "/docs";
 }
 
 export function docsTitle(entry: DocsEntryLike): string {

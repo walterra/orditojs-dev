@@ -47,7 +47,7 @@ test("rewrites docs links to Astro routes and preserves anchors and external lin
 	const home = await readFile(join(paths.outputDir, "index.md"), "utf8");
 	const guide = await readFile(join(paths.outputDir, "guide/getting-started.md"), "utf8");
 	assert.match(home, /\]\(\/docs\/guide\/getting-started#install\)/);
-	assert.match(home, /\]\(\/docs\/\)/);
+	assert.match(home, /\]\(\/docs\)/);
 	assert.match(home, /\]\(https:\/\/example\.com\/readme\.md#top\)/);
 	assert.match(home, /\]\(#home\)/);
 	assert.match(guide, /\]\(\/docs\/core-concepts#forms\)/);
@@ -85,14 +85,14 @@ test("maps index files to docs home and nested index routes", async (t) => {
 		"docs/guide/start.md": "# Start",
 	});
 
-	assert.equal(docsRouteFromRelative("index.md"), "/docs/");
+	assert.equal(docsRouteFromRelative("index.md"), "/docs");
 	assert.equal(docsRouteFromRelative("guide/index.md"), "/docs/guide");
 	assert.equal(docsRouteFromRelative("guide/start.md"), "/docs/guide/start");
 	await syncOrditoDocs(paths);
 	const home = await readFile(join(paths.outputDir, "index.md"), "utf8");
 	const guide = await readFile(join(paths.outputDir, "guide/index.md"), "utf8");
 	assert.ok(home.includes("[Guide](/docs/guide)"));
-	assert.ok(guide.includes("[Home](/docs/#top)"));
+	assert.ok(guide.includes("[Home](/docs#top)"));
 });
 
 test("supports reference links and leaves code examples untouched", () => {

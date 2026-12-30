@@ -62,7 +62,7 @@ export function docsRouteFromRelative(relativePath) {
 	const segments = withoutExtension.split("/").filter(Boolean);
 	if (segments.at(-1) === "index") segments.pop();
 	const route = segments.map((segment) => encodeURIComponent(segment)).join("/");
-	return route ? `/docs/${route}` : "/docs/";
+	return route ? `/docs/${route}` : "/docs";
 }
 
 function rewriteDestination(destination, context) {

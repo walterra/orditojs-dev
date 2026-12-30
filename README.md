@@ -73,7 +73,7 @@ ORDITO_DIR=/path/to/ordito ORDITO_REF=<sha> pnpm sync:docs
 ```
 
 `ORDITO_OUTPUT_DIR` can override the generated content directory for a local
-validation run. The sync rewrites links between docs files to `/docs/` routes,
+validation run. The sync rewrites links between docs files to `/docs` routes,
 and links to repository files and package READMEs to GitHub URLs at the selected
 ref. External links are left unchanged.
 
