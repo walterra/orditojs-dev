@@ -15,6 +15,7 @@ import {
   computed,
   createForm,
   html,
+  keyed,
   mount,
   number,
   object,
@@ -44,6 +45,7 @@ import {
       throw new Error("read-only playback form: no request allowed");
     },
   });
+  const vkFieldKeys = Object.keys(vkSchema.shape);
 
   // name, final value. The number field is animated as a number, not a string.
   const vkSteps = [
@@ -118,6 +120,45 @@ import {
   const vkLocationRow = (index) => computed(() => vkLocationMatches()[index] ?? "");
   const vkLocationRowHidden = (index) => computed(() => !vkLocationMatches()[index]);
 
+  // The inspector is a view of the form API, not a second state store.
+  const vkFieldValue = (key) => computed(() => {
+    const value = vkForm.fields[key].value();
+    return value === undefined ? "undefined" : JSON.stringify(value);
+  });
+  const vkFieldError = (key) => computed(() => vkForm.fields[key].error() ?? "");
+  const vkFieldErrorHidden = (key) => computed(() => vkForm.fields[key].error() === undefined);
+  const vkFieldState = (key) => computed(() => {
+    if (vkForm.fields[key].error() !== undefined) return "error";
+    return vkForm.fields[key].dirty() ? "dirty" : "clean";
+  });
+  const vkFieldDirtyOn = (key) => computed(() => vkForm.fields[key].dirty());
+  const vkFieldTouchedOn = (key) => computed(() => vkForm.fields[key].touched());
+  const vkFieldRows = keyed(vkFieldKeys, { key: (key) => key }, (key) => html`<div class="vk-state-row" data-state=${vkFieldState(key)}>
+    <span class="vk-state-name">${key}</span>
+    <code class="vk-state-value">${vkFieldValue(key)}</code>
+    <span class="vk-state-flags">
+      <span class="vk-flag" data-on=${vkFieldDirtyOn(key)}>dirty</span>
+      <span class="vk-flag" data-on=${vkFieldTouchedOn(key)}>touched</span>
+    </span>
+    <span class="vk-state-error" hidden=${vkFieldErrorHidden(key)}>${vkFieldError(key)}</span>
+  </div>`);
+  const vkValuesJson = computed(() => JSON.stringify(vkForm.values(), null, 2));
+  const vkValuesSummary = computed(() => {
+    const values = vkForm.values();
+    const defined = Object.values(values).filter((value) => value !== undefined).length;
+    return `${defined} / ${vkFieldKeys.length} defined`;
+  });
+  const vkValid = computed(() => vkForm.valid());
+  const vkValidText = computed(() => vkValid() ? "true" : "false");
+  const vkValidAttr = computed(() => vkValid() ? "valid" : "invalid");
+  const vkDirtyText = computed(() => vkForm.dirty() ? "true" : "false");
+  const vkTouchedText = computed(() => vkForm.touched() ? "true" : "false");
+  const vkBusyText = computed(() => vkForm.busy() ? "true" : "false");
+  const vkErrorCount = computed(() => vkFieldKeys.reduce(
+    (count, key) => count + (vkForm.fields[key].error() === undefined ? 0 : 1),
+    0,
+  ));
+
   // A deterministic timeline: type each field, pause, then move on. The
   // timeline loops after a hold so the section is a playback, not a one-shot
   // animation that leaves a blank form behind.
@@ -160,9 +201,10 @@ import {
     if (index >= vkSteps.length) return "playback complete";
     return `playback · ${String(index + 1).padStart(2, "0")} / ${String(vkSteps.length).padStart(2, "0")}`;
   });
-  const vkFormState = computed(() => vkForm.valid() ? "schema valid" : "schema checking");
+  const vkFormState = computed(() => vkValid() ? "schema valid" : "schema invalid");
 
-  const vkView = html`<form class="vk-form" aria-label="Fictional Voight-Kampff test">
+  const vkView = html`<div class="vk-workspace">
+    <form class="vk-form" aria-label="Fictional Voight-Kampff test">
     <div class="vk-form-head">
       <div>
         <div class="label">voight-kampff / subject intake</div>
@@ -233,7 +275,48 @@ import {
       <span>${vkFormState}</span>
       <span>disabled controls · automatic playback</span>
     </div>
-  </form>`;
+    </form>
+    <aside class="vk-inspector" aria-label="Live ordito form state">
+      <div class="vk-inspector-head">
+        <div>
+          <div class="label">ordito / live state</div>
+          <div class="vk-inspector-title">reactive form graph</div>
+        </div>
+        <span class="vk-live-badge" data-valid=${vkValidAttr}>live</span>
+      </div>
+      <div class="vk-graph" aria-label="Reactive dependencies">
+        <div class="vk-graph-node">
+          <span class="vk-graph-kicker">writable</span>
+          <b>field.value</b>
+          <small>${vkFieldKeys.length} scalar signals</small>
+        </div>
+        <span class="vk-graph-arrow" aria-hidden="true">→</span>
+        <div class="vk-graph-node">
+          <span class="vk-graph-kicker">schema.parse</span>
+          <b>field.error</b>
+          <small>${vkErrorCount} error channels</small>
+        </div>
+        <span class="vk-graph-arrow" aria-hidden="true">→</span>
+        <div class="vk-graph-node vk-graph-valid" data-valid=${vkValidAttr}>
+          <span class="vk-graph-kicker">computed</span>
+          <b>form.valid</b>
+          <small>${vkValidText}</small>
+        </div>
+      </div>
+      <div class="vk-graph-meta">
+        <div><span>form.dirty</span><b>${vkDirtyText}</b></div>
+        <div><span>form.touched</span><b>${vkTouchedText}</b></div>
+        <div><span>form.busy</span><b>${vkBusyText}</b></div>
+      </div>
+      <details class="vk-values">
+        <summary>form.values() <span>${vkValuesSummary}</span></summary>
+        <pre>${vkValuesJson}</pre>
+      </details>
+      <div class="vk-state-head"><span>field signals</span><span>value · dirty · touched</span></div>
+      <div class="vk-state-list">${vkFieldRows}</div>
+      <div class="vk-inspector-note">value.set() updates the signal and its version; dirty follows that version. touched changes through touchAll() or user interaction.</div>
+    </aside>
+  </div>`;
 
   const vkMountPoint = document.getElementById("forms-demo");
   if (vkMountPoint) mount(vkView, vkMountPoint);
