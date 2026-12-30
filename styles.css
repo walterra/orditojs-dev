@@ -5,6 +5,7 @@
     --ink:#E6EDEF; --ink-soft:#B4C6CC; --muted:#7E99A4;
     --hairline:#173947; --hairline-strong:#265061;
     --accent:#F0A32B; --accent-deep:#C97F12; --accent-soft:rgba(240,163,43,.14); --accent-ink:#2A1802;
+    --error:#F28C8C;
     --code-bg:#03141B; --code-ink:#DCE7EA; --code-dim:#5E7A85;
     --code-key:#8FB4C7; --code-str:#D9A05B; --code-fn:#EDF3F4; --code-cm:#52707C;
     --warp-glyph:rgba(157,192,202,.30);
@@ -19,6 +20,7 @@
     --ink:#0B2530; --ink-soft:#3A5560; --muted:#6E8A95;
     --hairline:#D8DCD8; --hairline-strong:#BFC9C6;
     --accent:#A66A00; --accent-deep:#8A5500; --accent-soft:#F5E7C8; --accent-ink:#FFFFFF;
+    --error:#A33A32;
     --code-bg:#0A2029;
     --warp-glyph:rgba(58,70,68,.32);
     --thread-glyph:rgba(166,106,0,.38);
@@ -197,6 +199,14 @@
   .vk-field input,.vk-field textarea{width:100%; border:1px solid var(--hairline-strong); border-radius:3px; background:var(--code-bg); color:var(--code-ink); padding:9px 10px; font:400 13px/1.5 var(--mono); outline:none}
   .vk-field textarea{resize:none; min-height:58px}
   .vk-field input:disabled,.vk-field textarea:disabled{opacity:1; color:var(--code-ink); -webkit-text-fill-color:var(--code-ink); cursor:default}
+  .vk-field input[aria-invalid="true"]{border-color:var(--error)}
+  .vk-error{display:block; min-height:1.4em; color:var(--error); font:400 11px/1.4 var(--mono)}
+  .vk-range-row{display:flex; align-items:center; gap:10px}
+  .vk-field input[type="range"]{flex:1; min-width:0; padding:0; border:0; background:transparent; accent-color:var(--accent)}
+  .vk-range-value{min-width:42px; color:var(--accent); font:400 12px/1 var(--mono); text-align:right}
+  .vk-field.vk-check{flex-direction:row; align-items:center; gap:9px; padding-top:20px}
+  .vk-field input[type="checkbox"]{width:16px; height:16px; flex:none; padding:0; accent-color:var(--accent)}
+  .vk-check > span{font:400 13px/1.4 var(--sans); color:var(--ink-soft)}
   .vk-form-foot{display:flex; justify-content:space-between; gap:12px; padding:10px 16px; border-top:1px solid var(--hairline); color:var(--muted); font:400 10.5px/1.4 var(--mono)}
   .vk-form-foot span:first-child{color:var(--accent)}
   @media (max-width:620px){
