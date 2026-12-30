@@ -200,6 +200,12 @@
   .vk-field textarea{resize:none; min-height:58px}
   .vk-field input:disabled,.vk-field textarea:disabled{opacity:1; color:var(--code-ink); -webkit-text-fill-color:var(--code-ink); cursor:default}
   .vk-field input[aria-invalid="true"]{border-color:var(--error)}
+  .vk-autocomplete{position:relative}
+  .vk-suggestions{display:block; margin-top:5px; border:1px solid var(--hairline-strong); border-radius:3px; background:var(--panel-2); overflow:hidden}
+  .vk-suggestions[hidden],.vk-suggestion[hidden]{display:none}
+  .vk-suggestion{display:block; padding:6px 9px; border-bottom:1px solid var(--hairline); color:var(--ink-soft); font:400 11.5px/1.4 var(--mono)}
+  .vk-suggestion:last-child{border-bottom:0}
+  .vk-suggestion:first-child{color:var(--accent)}
   .vk-error{display:block; min-height:1.4em; color:var(--error); font:400 11px/1.4 var(--mono)}
   .vk-range-row{display:flex; align-items:center; gap:10px}
   .vk-field input[type="range"]{flex:1; min-width:0; padding:0; border:0; background:transparent; accent-color:var(--accent)}
