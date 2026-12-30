@@ -1,0 +1,13 @@
+---
+import { getCollection } from "astro:content";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { docsSlug } from "../../docs-utils";
+
+const entries = await getCollection("docs");
+const entry = entries.find((item) => docsSlug(item) === "");
+if (!entry) {
+	throw new Error("The docs home is missing. Run `node scripts/sync-ordito-docs.mjs` first.");
+}
+---
+
+<DocsLayout entry={entry} entries={entries} />

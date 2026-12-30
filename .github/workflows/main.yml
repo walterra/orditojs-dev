@@ -2,20 +2,48 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      ordito_ref:
+        description: ordito ref for the documentation preview (default main)
+        required: false
+        default: main
+        type: string
+      ordito_sha:
+        description: optional ordito commit SHA for the preview (overrides ordito_ref)
+        required: false
+        default: ""
+        type: string
+  schedule:
+    - cron: "0 * * * *"
 
 name: Build and Deploy orditojs.dev
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  web-deploy:
-    name: Build site and deploy on main only
+  web-build:
+    name: Build site and documentation preview
     runs-on: ubuntu-latest
-    environment: all-inkl
     steps:
       - name: Get latest code
         uses: actions/checkout@v5
+
+      - name: Check out ordito documentation source
+        uses: actions/checkout@v5
+        with:
+          repository: walterra/ordito
+          path: vendor/ordito
+          ref: ${{ inputs.ordito_sha || inputs.ordito_ref || 'main' }}
+          fetch-depth: 1
+
+      - name: Resolve ordito documentation revision
+        id: ordito
+        run: echo "sha=$(git -C vendor/ordito rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -31,6 +59,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Sync ordito documentation
+        env:
+          # Pin repository links to the exact checkout used for this build.
+          ORDITO_REF: ${{ steps.ordito.outputs.sha }}
+        run: node scripts/sync-ordito-docs.mjs vendor/ordito
+
+      - name: Test documentation sync
+        run: pnpm test:docs
+
       - name: Run Astro check
         run: pnpm check
 
@@ -43,8 +80,38 @@ jobs:
       - name: Check deployment artifacts
         run: pnpm check:deploy
 
+      # Manual runs leave a preview artifact. Push-main and scheduled runs
+      # deploy this same verified artifact.
+      - name: Upload site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: orditojs-dev-site
+          path: dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  web-deploy:
+    name: Deploy site on main push or hourly ordito sync
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule'
+    needs: web-build
+    runs-on: ubuntu-latest
+    environment: all-inkl
+    steps:
+      - name: Get deployment script
+        uses: actions/checkout@v5
+        with:
+          # Use the same site commit as the verified build artifact.
+          ref: ${{ github.sha }}
+
+      - name: Download verified site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: orditojs-dev-site
+          path: dist
+
       - name: Deploy site
-        if: github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule'
         env:
           SSH_SERVER: ${{ secrets.SSH_SERVER }}
           SSH_USER: ${{ secrets.SSH_USER }}
