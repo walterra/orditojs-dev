@@ -229,7 +229,8 @@
   .vk-state-error{grid-column:1/-1;color:var(--error);font:400 10px/1.4 var(--mono)}
   .vk-state-error[hidden]{display:none}
   .vk-inspector-note{padding:10px 14px;border-top:1px solid var(--hairline);color:var(--muted);font:400 10px/1.5 var(--sans)}
-  @media (max-width:1000px){.vk-workspace{grid-template-columns:1fr}}
+  /* Keep the form and inspector side by side until phone width. */
+  @media (max-width:620px){.vk-workspace{grid-template-columns:1fr}}
   .vk-form{min-width:0;border:1px solid var(--hairline-strong); border-radius:4px; background:var(--panel); overflow:hidden}
   .vk-form-head{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:14px 16px; border-bottom:1px solid var(--hairline); background:var(--panel-2)}
   .vk-form-title{margin-top:6px; font:500 16px/1.25 var(--serif); color:var(--ink)}
@@ -258,15 +259,17 @@
   .vk-check > span{font:400 13px/1.4 var(--sans); color:var(--ink-soft)}
   .vk-form-foot{display:flex; justify-content:space-between; gap:12px; padding:10px 16px; border-top:1px solid var(--hairline); color:var(--muted); font:400 10.5px/1.4 var(--mono)}
   .vk-form-foot span:first-child{color:var(--accent)}
-  @media (max-width:620px){
+  @media (max-width:900px){
+    .vk-graph{grid-template-columns:1fr}
+    .vk-graph-arrow{transform:rotate(90deg);justify-self:center}
+  }
+  @media (max-width:800px){
     .vk-form-head{flex-direction:column; gap:8px}
     .vk-playback{white-space:normal}
     .vk-form-grid{grid-template-columns:1fr}
     .vk-field-wide{grid-column:auto}
     .vk-form-foot{flex-direction:column; gap:5px}
     .vk-inspector-head{flex-direction:column; gap:8px}
-    .vk-graph{grid-template-columns:1fr}
-    .vk-graph-arrow{transform:rotate(90deg);justify-self:center}
     .vk-graph-meta{grid-template-columns:1fr}
     .vk-graph-meta>div{border-right:0;border-bottom:1px solid var(--hairline)}
     .vk-graph-meta>div:last-child{border-bottom:0}
