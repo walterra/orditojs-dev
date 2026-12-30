@@ -64,24 +64,8 @@
         </blockquote>
         <div class="install"><span class="dollar">$</span> npm install @orditojs/core <button>copy</button></div>
       </div>
-      <div class="code">
-        <div class="code-head"><span class="dot"></span>search.ts<span style="margin-left:auto">typescript</span></div>
-        <pre><span class="k">import</span> { signal, computed, resource, html, mount } <span class="k">from</span> <span class="s">"@orditojs/core"</span>;
-
-<span class="k">const</span> search = <span class="f">signal</span>(<span class="s">""</span>);
-
-<span class="c">// remote state is a node: keyed, deduped, stale-while-revalidate</span>
-<span class="k">const</span> users = <span class="f">resource</span>(
-  <span class="k">async</span> (abort) =&gt; (<span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api/users?q=${<span class="f">search</span>()}`</span>, { signal: abort })).json(),
-  { key: <span class="s">"team"</span>, swr: <span class="s">60_000</span> },
-);
-
-<span class="c">// the view is bindings, not a tree you re-render</span>
-<span class="k">const</span> rows = <span class="f">computed</span>(() =&gt;
-  (users().data ?? []).<span class="f">map</span>((u) =&gt; html&lt;<span class="s">`&lt;li&gt;${u.name}&lt;/li&gt;`</span>&gt;),
-);
-
-<span class="f">mount</span>(view, document.body);</pre>
+      <div id="hero-kernel" class="hero-kernel" role="group" aria-label="Animated explanation of Ordito's reactive kernel">
+        <div class="kernel-fallback">signal → computed → html bindings → dom</div>
       </div>
     </div>
   </div>
@@ -392,6 +376,7 @@ small, explicit API — no runtime dependency chain to manage.</p>
      one signal (phase) · one computed (the weave field) · one canvas effect
      rAF advances phase inside batch() at a gentle throttle; the effect paints
      both ASCII layers to one canvas and pauses while a demo is in view. -->
+<script type="module" src="/hero-diagram.js"></script>
 <script type="module" src="/flamegraph.js"></script>
 <script type="module" src="/cloth.js"></script>
 <script type="module" src="/demo.js"></script>
