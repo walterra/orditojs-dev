@@ -1,0 +1,54 @@
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+name: Build and Deploy orditojs.dev
+
+permissions:
+  contents: read
+
+jobs:
+  web-deploy:
+    name: Build site and deploy on main only
+    runs-on: ubuntu-latest
+    environment: all-inkl
+    steps:
+      - name: Get latest code
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Astro check
+        run: pnpm check
+
+      - name: Test deployment artifact guard
+        run: pnpm test:deploy
+
+      - name: Build site
+        run: pnpm build
+
+      - name: Check deployment artifacts
+        run: pnpm check:deploy
+
+      - name: Deploy site
+        if: github.ref == 'refs/heads/main'
+        env:
+          SSH_SERVER: ${{ secrets.SSH_SERVER }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_PATH: ${{ secrets.SSH_PATH }}
+        run: ./scripts/deploy.sh
