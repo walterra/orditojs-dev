@@ -8,9 +8,9 @@
     --error:#F28C8C;
     --code-bg:#03141B; --code-ink:#DCE7EA; --code-dim:#5E7A85;
     --code-key:#8FB4C7; --code-str:#D9A05B; --code-fn:#EDF3F4; --code-cm:#52707C;
-    --warp-glyph:rgba(157,192,202,.30);
-    --thread-glyph:rgba(240,163,43,.30);
-    --scrim:rgba(6,29,36,.16);
+    --warp-glyph:rgba(157,192,202,.20);
+    --thread-glyph:rgba(240,163,43,.20);
+    --scrim:rgba(6,29,36,.20);
     --serif:"Newsreader",Georgia,serif;
     --sans:"IBM Plex Sans",system-ui,sans-serif;
     --mono:"IBM Plex Mono",ui-monospace,monospace;
@@ -22,9 +22,9 @@
     --accent:#A66A00; --accent-deep:#8A5500; --accent-soft:#F5E7C8; --accent-ink:#FFFFFF;
     --error:#A33A32;
     --code-bg:#0A2029;
-    --warp-glyph:rgba(58,70,68,.32);
-    --thread-glyph:rgba(166,106,0,.38);
-    --scrim:rgba(239,239,236,.14);
+    --warp-glyph:rgba(58,70,68,.22);
+    --thread-glyph:rgba(166,106,0,.26);
+    --scrim:rgba(239,239,236,.18);
   }
   ::selection{background:color-mix(in srgb, var(--accent) 28%, transparent)}
   :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
