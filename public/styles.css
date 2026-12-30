@@ -52,15 +52,13 @@
     linear-gradient(var(--scrim), var(--scrim)),
     radial-gradient(120% 100% at 50% 110%, transparent 40%, var(--scrim) 100%)}
 
+  .cloth-readout{margin-top:40px}
   .weave-chip{
-    position:fixed; left:16px; bottom:14px; z-index:5;
-    font:400 10.5px/1.5 var(--mono); color:var(--muted);
-    background:color-mix(in srgb, var(--panel) 88%, transparent);
-    border:1px solid var(--hairline); border-radius:3px; padding:6px 10px;
-    backdrop-filter:blur(4px); max-width:min(92vw,560px);
+    font:400 11px/1.6 var(--mono); color:var(--muted);
+    background:var(--panel); border:1px solid var(--hairline); border-radius:4px;
+    padding:14px 16px; overflow-wrap:anywhere;
   }
   .weave-chip b{font-weight:500; color:var(--accent)}
-  @media (max-width:760px){ .weave-chip{display:none} }
 
   /* ============ nav ============ */
   nav{position:sticky; top:0; z-index:10; background:color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--hairline)}
@@ -339,7 +337,6 @@
   @media(prefers-reduced-motion:reduce){.scope-screen::after{animation:none;display:none}.scope-rocker i{transition:none}}
 
   /* ============ forms: read-only Voight-Kampff playback ============ */
-  #forms{position:relative;z-index:6} /* keep the fixed cloth readout behind the form */
   #forms-demo{margin-top:20px}
   .vk-workspace{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:18px;align-items:start}
   /* forms.js keeps this height equal to the form; overflow stays local. */

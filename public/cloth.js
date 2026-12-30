@@ -10,7 +10,6 @@ const phase = signal(seed);                  // animation time
 const glyphWrites = signal(0);               // live readouts (bound below)
 const rowWrites = signal(0);
 const passes = signal(0);
-const formsInView = signal(false);
 
 // ---- structure mounted through ordito's html runtime ----
 mount(html`<div class="weave" aria-hidden="true"></div>`, document.body);
@@ -143,15 +142,11 @@ effect(makePainter(weaveEl, weave));
 effect(makePainter(warpEl, warp));
 
 // ---- the live readout, bound with ordito templates ----
-mount(html`<div class="weave-chip" hidden=${formsInView}>the cloth behind this page is <b>ordito</b> itself — one signal, one computed weaving two threads, one effect, batched per frame. last pass: <b>${glyphWrites}</b> glyphs changed · <b>${rowWrites}</b> rows written · pass <b>${passes}</b>${reduce ? " · frozen: prefers-reduced-motion" : ""}</div>`, document.body);
-
-// The fixed readout would cover the form controls while they are in view.
-const clothFormsSection = document.getElementById("forms");
-if (clothFormsSection && "IntersectionObserver" in window) {
-  const clothFormsObserver = new IntersectionObserver((entries) => {
-    formsInView.set(entries.some((entry) => entry.isIntersecting));
-  }, { threshold: 0.01 });
-  clothFormsObserver.observe(clothFormsSection);
+// Keep this in normal flow after the quickstart section; it must never cover
+// the demos or form controls like the old fixed overlay did.
+const clothReadout = document.getElementById("cloth-readout");
+if (clothReadout) {
+  mount(html`<div class="weave-chip">the cloth behind this page is <b>ordito</b> itself — one signal, one computed weaving two threads, one effect, batched per frame. last pass: <b>${glyphWrites}</b> glyphs changed · <b>${rowWrites}</b> rows written · pass <b>${passes}</b>${reduce ? " · frozen: prefers-reduced-motion" : ""}</div>`, clothReadout);
 }
 
 // ---- drive: rAF advances phase inside batch() → one flush per frame ----
