@@ -4,18 +4,23 @@ The website for [ordito](https://github.com/walterra/ordito) — a zero-dependen
 zero-vDOM web UI framework.
 
 This repo is deliberately built the way ordito is: **plain static files, no
-build step, no package manager, no dependencies to install.** Three files are
-the site:
+build step, no package manager, no dependencies to install.** The site is:
 
-| File         | What it is                                             |
-| ------------ | ------------------------------------------------------ |
-| `index.html` | The page: markup, content, design tokens.              |
-| `styles.css` | The design language — “ink navy + vermilion” (v0.4).   |
-| `cloth.js`   | The generative weave background — a live ordito app.   |
+| File          | What it is                                             |
+| ------------- | ------------------------------------------------------ |
+| `index.html`  | The page: markup, content, design tokens.              |
+| `styles.css`  | The design language — “ink navy + vermilion” (v0.4).   |
+| `cloth.js`    | The generative weave background — a live ordito app.   |
+| `demo.js`     | The crossfiltered histogram, map, and table.           |
+| `forms.js`    | The read-only Voight-Kampff form playback.             |
+| `circuit.js`  | The interactive signal/computed/effect circuit.        |
+| `world.js`    | Committed Natural Earth map geometry and projection.   |
 
 The cloth (`cloth.js`) is not decoration bolted on: it is one `signal`, one
 `computed`, one diffed `effect` from `@orditojs/core`, batched per frame — the
 framework rendering its own demo, from a CDN ESM import, no bundler involved.
+The circuit (`circuit.js`) uses two writable signals, two computed nodes, and
+three effect-run counters; its CSS-only wires pause while offscreen.
 
 ## Local preview
 
@@ -37,8 +42,8 @@ then:
 
     ./deploy.sh
 
-The script syncs only the three site files — never this README, the script
-itself, or repo metadata.
+The script syncs only the site files — never this README, the script itself,
+or repo metadata.
 
 ## Design language
 
