@@ -1,10 +1,13 @@
 import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
+import { graphChart } from "@orditojs/charts";
 
 /*
  * The hero's explanatory graph is a small Ordito app, not a CSS animation.
- * query -> rows -> rowText is the live data path. The effect counts actual
- * flushes; html bindings render the graph and its readout. The pulse is an
- * illustrative update cycle, while the values and flush count are real.
+ * The node/edge SVG is rendered by @orditojs/charts' graphChart; this module
+ * owns the explanatory state and animation. query -> rows -> rowText is the
+ * live data path. The effect counts actual flushes; html bindings render the
+ * graph and its readout. The pulse is an illustrative update cycle, while the
+ * values and flush count are real.
  */
 const root = document.getElementById("hero-kernel");
 if (root) {
@@ -74,15 +77,14 @@ if (root) {
     : STAGES[stage()].text);
   const stageNote = computed(() => STAGES[stage()].note);
 
-  // Mirror the SVG path commands exactly: C edges use both cubic control
-  // points, while L edges use linear interpolation. All coordinates are
-  // finite from the first render.
+  // EDGES drives both the pulse geometry and the graph's explicit SVG paths.
+  // C edges use both cubic control points, while L edges use linear interpolation.
   const EDGES = [
-    { from: [164, 112], control1: [184, 112], control2: [187, 80], to: [209, 80] },
-    { from: [359, 80], control1: [381, 80], control2: [384, 112], to: [396, 112] },
-    { from: [467, 168], to: [467, 238] },
-    { from: [284, 118], to: [284, 238] },
-    { from: [359, 276], to: [396, 276] },
+    { from: [164, 112], control1: [184, 112], control2: [187, 80], to: [209, 80], path: "M164 112 C184 112 187 80 209 80" },
+    { from: [359, 80], control1: [381, 80], control2: [384, 112], to: [396, 112], path: "M359 80 C381 80 384 112 396 112" },
+    { from: [467, 168], to: [467, 238], path: "M467 168 L467 238" },
+    { from: [284, 118], to: [284, 238], path: "M284 118 L284 238" },
+    { from: [359, 276], to: [396, 276], path: "M359 276 L396 276" },
   ];
   const scene = computed(() => {
     const edge = EDGES[STAGES[stage()].edge];
@@ -119,6 +121,40 @@ if (root) {
   const pulseY = computed(() => scene().y);
   const pulseOpacity = computed(() => scene().opacity);
 
+  const graph = graphChart({
+    viewBox: "0 0 560 330",
+    title: "How Ordito turns a signal into a DOM update",
+    description: "A signal feeds a computed value. The computed invalidates html bindings and schedules an effect; the effect flushes the DOM without a virtual tree.",
+    titleId: "kernel-title",
+    descriptionId: "kernel-desc",
+    ariaLabelledBy: "kernel-title kernel-desc",
+    classes: {
+      edgeGroup: "kernel-edges",
+      edge: "kernel-edge",
+      edgeLabelGroup: "kernel-edge-labels",
+      node: "kernel-node",
+      pulse: "kernel-pulse",
+      kicker: "kernel-node-kicker",
+      title: "kernel-node-title",
+      value: "kernel-node-value",
+    },
+    nodes: [
+      { id: "signal", x: 22, y: 92, width: 142, kicker: "01 · STATE", label: "signal", lines: [signalValue], active: nodeActive.signal },
+      { id: "computed", x: 209, y: 42, width: 150, kicker: "02 · DERIVE", label: "computed", lines: ["rows = map(...)"], active: nodeActive.computed },
+      { id: "html", x: 396, y: 92, width: 142, kicker: "03 · BIND", label: "html", lines: ["text / attr / input"], active: nodeActive.html },
+      { id: "effect", x: 209, y: 238, width: 150, kicker: "05 · SCHEDULE", label: "effect", lines: ["batch · flush"], active: nodeActive.effect },
+      { id: "dom", x: 396, y: 238, width: 142, kicker: "04 · COMMIT", label: "dom", lines: [rowLine1, rowLine2], valueOffsetY: 58, active: nodeActive.dom },
+    ],
+    edges: [
+      { from: "signal", to: "computed", path: EDGES[0].path, label: "set", labelX: 177, labelY: 91, active: edgeActive[0] },
+      { from: "computed", to: "html", path: EDGES[1].path, label: "wake", labelX: 378, labelY: 91, active: edgeActive[1] },
+      { from: "html", to: "dom", path: EDGES[2].path, label: "bind", labelX: 478, labelY: 204, active: edgeActive[2] },
+      { from: "computed", to: "effect", path: EDGES[3].path, label: "schedule", labelX: 294, labelY: 184, active: edgeActive[3] },
+      { from: "effect", to: "dom", path: EDGES[4].path, label: "flush", labelX: 378, labelY: 263, labelAnchor: "middle", active: edgeActive[4] },
+    ],
+    pulse: { x: pulseX, y: pulseY, opacity: pulseOpacity },
+  });
+
   const view = html`<div class="kernel-panel">
     <div class="kernel-head">
       <span class="kernel-dot" aria-hidden="true"></span>
@@ -126,59 +162,7 @@ if (root) {
       <span class="kernel-status" data-status=${status}>${status}</span>
     </div>
     <div class="kernel-body">
-      <svg viewBox="0 0 560 330" role="img" aria-labelledby="kernel-title kernel-desc">
-        <title id="kernel-title">How Ordito turns a signal into a DOM update</title>
-        <desc id="kernel-desc">A signal feeds a computed value. The computed invalidates html bindings and schedules an effect; the effect flushes the DOM without a virtual tree.</desc>
-        <g class="kernel-edges" aria-hidden="true">
-          <path class="kernel-edge" data-active=${edgeActive[0]} d="M164 112 C184 112 187 80 209 80"></path>
-          <path class="kernel-edge" data-active=${edgeActive[1]} d="M359 80 C381 80 384 112 396 112"></path>
-          <path class="kernel-edge" data-active=${edgeActive[2]} d="M467 168 L467 238"></path>
-          <path class="kernel-edge" data-active=${edgeActive[3]} d="M284 118 L284 238"></path>
-          <path class="kernel-edge" data-active=${edgeActive[4]} d="M359 276 L396 276"></path>
-        </g>
-        <g class="kernel-edge-labels" aria-hidden="true">
-          <text x="177" y="91">set</text>
-          <text x="378" y="91">wake</text>
-          <text x="478" y="204">bind</text>
-          <text x="294" y="184">schedule</text>
-          <text x="378" y="263" text-anchor="middle">flush</text>
-        </g>
-        <circle class="kernel-pulse" cx=${pulseX} cy=${pulseY} r="4" opacity=${pulseOpacity} aria-hidden="true"></circle>
-
-        <g class="kernel-node" data-active=${nodeActive.signal}>
-          <rect x="22" y="92" width="142" height="76" rx="5"></rect>
-          <text class="kernel-node-kicker" x="36" y="113">01 · STATE</text>
-          <text class="kernel-node-title" x="36" y="137">signal</text>
-          <text class="kernel-node-value" x="36" y="156">${signalValue}</text>
-        </g>
-        <g class="kernel-node" data-active=${nodeActive.computed}>
-          <rect x="209" y="42" width="150" height="76" rx="5"></rect>
-          <text class="kernel-node-kicker" x="223" y="63">02 · DERIVE</text>
-          <text class="kernel-node-title" x="223" y="87">computed</text>
-          <text class="kernel-node-value" x="223" y="106">rows = map(...)</text>
-        </g>
-        <g class="kernel-node" data-active=${nodeActive.html}>
-          <rect x="396" y="92" width="142" height="76" rx="5"></rect>
-          <text class="kernel-node-kicker" x="410" y="113">03 · BIND</text>
-          <text class="kernel-node-title" x="410" y="137">html</text>
-          <text class="kernel-node-value" x="410" y="156">text / attr / input</text>
-        </g>
-        <g class="kernel-node" data-active=${nodeActive.effect}>
-          <rect x="209" y="238" width="150" height="76" rx="5"></rect>
-          <text class="kernel-node-kicker" x="223" y="259">05 · SCHEDULE</text>
-          <text class="kernel-node-title" x="223" y="283">effect</text>
-          <text class="kernel-node-value" x="223" y="302">batch · flush</text>
-        </g>
-        <g class="kernel-node" data-active=${nodeActive.dom}>
-          <rect x="396" y="238" width="142" height="76" rx="5"></rect>
-          <text class="kernel-node-kicker" x="410" y="259">04 · COMMIT</text>
-          <text class="kernel-node-title" x="410" y="283">dom</text>
-          <text class="kernel-node-value" x="410" y="296">
-            <tspan x="410">${rowLine1}</tspan>
-            <tspan x="410" dy="13">${rowLine2}</tspan>
-          </text>
-        </g>
-      </svg>
+      ${graph}
     </div>
     <div class="kernel-caption" aria-live="off">
       <div class="kernel-caption-kicker">${stageText}</div>
