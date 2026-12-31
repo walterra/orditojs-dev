@@ -37,13 +37,15 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: walterra/ordito
-          path: vendor/ordito
+          # Keep the framework checkout outside the Astro project so its
+          # source and tests are not included in the site's typecheck.
+          path: ../ordito
           ref: ${{ inputs.ordito_sha || inputs.ordito_ref || 'main' }}
           fetch-depth: 1
 
       - name: Resolve ordito documentation revision
         id: ordito
-        run: echo "sha=$(git -C vendor/ordito rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(git -C ../ordito rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -63,7 +65,7 @@ jobs:
         env:
           # Pin repository links to the exact checkout used for this build.
           ORDITO_REF: ${{ steps.ordito.outputs.sha }}
-        run: node scripts/sync-ordito-docs.mjs vendor/ordito
+        run: node scripts/sync-ordito-docs.mjs ../ordito
 
       - name: Test documentation sync
         run: pnpm test:docs
