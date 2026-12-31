@@ -7,7 +7,6 @@ node_modules/
 
 # Generated from the ordito documentation checkout
 src/content/docs/
-vendor/ordito/
 
 # Local environment and deployment credentials
 .env
