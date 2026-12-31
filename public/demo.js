@@ -12,7 +12,7 @@
  *   counts, each chart unfiltered-by-its-own-dimension.
  *
  * All imports go through the page's import map, pinned to ONE core
- * instance (@orditojs/core@0.11.3) — kernel identity is load-bearing.
+ * instance — kernel identity is load-bearing.
  */
 import { signal, computed, html, mount, keyed, trace } from "./ordito-trace.js";
 import {

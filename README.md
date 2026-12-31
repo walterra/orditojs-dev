@@ -45,7 +45,8 @@ output is in `dist/`.
 The documentation pages are generated from a separate `walterra/ordito`
 checkout. By default the sync script reads `../ordito` (relative to this site
 repository) and writes `src/content/docs/`; that generated directory is ignored
-by Git. Sync before checking or building the docs:
+by Git. The same sync reads `packages/*/package.json` and writes the ignored
+`src/data/packages.json` metadata file. Sync before checking or building the docs:
 
 ```sh
 node scripts/sync-ordito-docs.mjs
@@ -76,6 +77,13 @@ ORDITO_DIR=/path/to/ordito ORDITO_REF=<sha> pnpm sync:docs
 validation run. The sync rewrites links between docs files to `/docs` routes,
 and links to repository files and package READMEs to GitHub URLs at the selected
 ref. External links are left unchanged.
+
+The generated package metadata drives the landing page's latest-core hero badge,
+per-package version cards, and demo import map. The generated `/docs/packages`
+page also includes a package versions table. Versions follow the selected ordito ref, so rerun the
+sync after package releases or when previewing another ref. Set
+`ORDITO_PACKAGES_OUTPUT` (or pass `--packages-output`) to override the metadata
+file path for a local validation run.
 
 ## Checks
 

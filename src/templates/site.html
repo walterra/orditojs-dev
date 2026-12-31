@@ -9,13 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <script type="importmap">
-{
-  "imports": {
-    "@orditojs/core": "/ordito-core.js",
-    "@orditojs/core-original": "https://esm.sh/@orditojs/core@0.11.3",
-    "@orditojs/charts": "https://esm.sh/@orditojs/charts@0.1.0?deps=@orditojs/core@0.11.3&external=@orditojs/core"
-  }
-}
+{{IMPORT_MAP}}
 </script>
 </head>
 <body>
@@ -49,6 +43,10 @@
 <header class="hero">
   <div class="wrap">
     <div class="kicker">zero-dependency core · no vdom · fine-grained reactivity</div>
+    <div class="hero-version">
+      <span class="label">latest</span>
+      <a href="https://www.npmjs.com/package/@orditojs/core" title="Version from the synced ordito checkout">@orditojs/core <strong>v{{CORE_VERSION}}</strong></a>
+    </div>
     <div class="hero-grid" style="margin-top:0">
       <div>
         <h1>ordito.<br><em>the web framework for agents.</em></h1>
@@ -272,49 +270,15 @@
 <section id="packages">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">08</span> the family — eight first-party packages</div>
+      <div class="kicker"><span class="sec-num">08</span> the family — {{PACKAGE_COUNT}} first-party packages</div>
       <h2>not an ecosystem. a family.</h2>
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">every
       package is first-party and peers on core — one shared kernel instance, never
-      two. six of the eight ship with literally zero runtime dependencies; the two
-      that don’t wrap exactly one thing each: markdown brings the unified
-      stack (remark / rehype), testing brings @testing-library/dom. nothing
-      hidden, everything declared.</p>
+      two. runtime and peer dependencies are declared in each package manifest;
+      nothing hidden, everything declared. versions come from the synced ordito
+      checkout.</p>
     </div>
-    <div class="pkg-grid">
-      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/core">
-        <div class="pkg-name">@orditojs/core</div>
-        <p>the framework: fine-grained state, keyed resources, schema-native forms, zero-vdom runtime.</p>
-      </a>
-      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/charts">
-        <div class="pkg-name">@orditojs/charts</div>
-        <p>reactive svg charts from columnar data. theme-agnostic, csp-safe, no chart library underneath.</p>
-      </a>
-      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/ui-components">
-        <div class="pkg-name">@orditojs/ui-components</div>
-        <p>the component kit: button, modal, dropdown, popover, tabs, badge, field, navbar. themed by a small hand-written css system.</p>
-      </a>
-      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/react-adapter">
-        <div class="pkg-name">@orditojs/react-adapter</div>
-        <p>react interop: hooks that consume ordito state through useSyncExternalStore. bring ordito into a react app, or the reverse.</p>
-      </a>
-      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/markdown">
-        <div class="pkg-name">@orditojs/markdown</div>
-        <p>commonmark + gfm rendered to template results, on the unified stack. sanitized by default, compiled once per source.</p>
-      </a>
-      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/icons">
-        <div class="pkg-name">@orditojs/icons</div>
-        <p>tree-shakable, per-icon modules. vendored starter sets: heroicons outline plus a first-party ui set.</p>
-      </a>
-      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/arrow">
-        <div class="pkg-name">@orditojs/arrow</div>
-        <p>arrow ipc stream reader: decodes streams into zero-copy ordito tables. credits the apache arrow project.</p>
-      </a>
-      <a class="pkg-card" href="https://www.npmjs.com/package/@orditojs/testing">
-        <div class="pkg-name">@orditojs/testing</div>
-        <p>deterministic tests: testing-library queries bound to render()/settle(). no wall-clock sleeps.</p>
-      </a>
-    </div>
+    <div class="pkg-grid">{{PACKAGE_CARDS}}</div>
   </div>
 </section>
 

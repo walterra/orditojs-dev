@@ -67,13 +67,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Sync ordito documentation
+      - name: Sync ordito documentation and package metadata
         env:
           # Pin repository links to the exact checkout used for this build.
           ORDITO_REF: ${{ steps.ordito.outputs.sha }}
         run: node scripts/sync-ordito-docs.mjs "$ORDITO_SOURCE_DIR"
 
-      - name: Test documentation sync
+      - name: Test documentation and package sync
         run: pnpm test:docs
 
       - name: Run Astro check

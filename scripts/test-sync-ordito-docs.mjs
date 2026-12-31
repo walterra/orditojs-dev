@@ -18,6 +18,7 @@ async function fixture(t) {
 		root,
 		sourceDir: join(root, "ordito"),
 		outputDir: join(root, "site", "src", "content", "docs"),
+		packagesOutput: join(root, "site", "src", "data", "packages.json"),
 	};
 }
 
@@ -124,19 +125,72 @@ test("defaults to the sibling ordito clone and accepts the docs worktree overrid
 	assert.deepEqual(parseSyncArgs([], { ORDITO_DIR: "../ordito-docs" }), {
 		sourceDir: "../ordito-docs",
 		outputDir: undefined,
+		packagesOutput: undefined,
 		ref: "main",
 	});
+});
+
+test("generates package metadata and a versions table from package manifests", async (t) => {
+	const paths = await fixture(t);
+	await putFiles(paths.sourceDir, {
+		"docs/index.md": "# Home",
+		"docs/packages.md": "# Packages\n\n| Package | Purpose |\n| --- | --- |",
+		"packages/core/package.json": JSON.stringify({
+			name: "@orditojs/core",
+			version: "0.11.3",
+			description: "The framework",
+		}),
+		"packages/arrow/package.json": JSON.stringify({
+			name: "@orditojs/arrow",
+			version: "0.1.4",
+			description: "Arrow IPC",
+		}),
+		"packages/not-a-package/readme.md": "Not a package",
+	});
+
+	const result = await syncOrditoDocs({ ...paths, ref: "abc123" });
+	const metadata = JSON.parse(await readFile(paths.packagesOutput, "utf8"));
+	assert.equal(metadata.ref, "abc123");
+	assert.deepEqual(metadata.packages.map((pkg) => [pkg.name, pkg.version]), [
+		["@orditojs/core", "0.11.3"],
+		["@orditojs/arrow", "0.1.4"],
+	]);
+	assert.equal(metadata.packages[0].npmUrl, "https://www.npmjs.com/package/@orditojs/core");
+	assert.equal(result.packages.length, 2);
+
+	const packagesDoc = await readFile(join(paths.outputDir, "packages.md"), "utf8");
+	assert.ok(packagesDoc.includes("## Package versions"));
+	assert.ok(packagesDoc.includes("| `@orditojs/core` | `0.11.3` |"));
+	assert.ok(packagesDoc.includes("| `@orditojs/arrow` | `0.1.4` |"));
+	assert.ok(packagesDoc.includes("[npm](https://www.npmjs.com/package/@orditojs/core)"));
 });
 
 test("accepts source, output, and ref through CLI/environment options", () => {
 	assert.deepEqual(parseSyncArgs(["/tmp/ordito", "--ref=deadbeef"], {}), {
 		sourceDir: "/tmp/ordito",
 		outputDir: undefined,
+		packagesOutput: undefined,
 		ref: "deadbeef",
 	});
 	assert.deepEqual(parseSyncArgs([], { ORDITO_DIR: "/tmp/other", ORDITO_REF: "v1" }), {
 		sourceDir: "/tmp/other",
 		outputDir: undefined,
+		packagesOutput: undefined,
 		ref: "v1",
+	});
+	assert.deepEqual(
+		parseSyncArgs(["/tmp/ordito", "--packages-output=/tmp/packages.json"], {}),
+		{
+			sourceDir: "/tmp/ordito",
+			outputDir: undefined,
+			packagesOutput: "/tmp/packages.json",
+			ref: "main",
+		},
+	);
+	assert.deepEqual(parseSyncArgs([], { ORDITO_PACKAGES_OUTPUT: "/tmp/env-packages.json" }), {
+		sourceDir: undefined,
+		outputDir: undefined,
+		packagesOutput: "/tmp/env-packages.json",
+		ref: "main",
 	});
 });
