@@ -1,5 +1,66 @@
 ---
 import site from "../templates/site.html?raw";
+import packageData from "../data/packages.json";
+
+const packages = packageData.packages;
+const core = packages.find((pkg) => pkg.name === "@orditojs/core");
+if (!core) {
+	throw new Error("The synced package metadata is missing @orditojs/core. Run the docs sync first.");
+}
+const charts = packages.find((pkg) => pkg.name === "@orditojs/charts");
+if (!charts) {
+	throw new Error("The synced package metadata is missing @orditojs/charts. Run the docs sync first.");
+}
+
+// Keep the demo import map on one core instance while following the same
+// synced manifests as the visible version information.
+const importMap = {
+	imports: {
+		"@orditojs/core": "/ordito-core.js",
+		"@orditojs/core-original": `https://esm.sh/@orditojs/core@${core.version}`,
+		"@orditojs/charts": `https://esm.sh/@orditojs/charts@${charts.version}?deps=@orditojs/core@${core.version}&external=@orditojs/core`,
+	},
+};
+
+// Short landing-page summaries. New packages automatically use their manifest
+// description until a summary is added here.
+const packageSummaries: Record<string, string> = {
+	"@orditojs/core": "the framework: fine-grained state, keyed resources, schema-native forms, zero-vdom runtime.",
+	"@orditojs/charts": "reactive svg charts from columnar data. theme-agnostic, csp-safe, no chart library underneath.",
+	"@orditojs/ui-components": "the component kit: button, modal, dropdown, popover, tabs, badge, field, navbar. themed by a small hand-written css system.",
+	"@orditojs/react-adapter": "react interop: hooks that consume ordito state through useSyncExternalStore. bring ordito into a react app, or the reverse.",
+	"@orditojs/markdown": "commonmark + gfm rendered to template results, on the unified stack. sanitized by default, compiled once per source.",
+	"@orditojs/icons": "tree-shakable, per-icon modules. vendored starter sets: heroicons outline plus a first-party ui set.",
+	"@orditojs/arrow": "arrow ipc stream reader: decodes streams into zero-copy ordito tables. credits the apache arrow project.",
+	"@orditojs/testing": "deterministic tests: testing-library queries bound to render()/settle(). no wall-clock sleeps.",
+};
+
+const htmlEscapes: Record<string, string> = {
+	"&": "&amp;",
+	"<": "&lt;",
+	">": "&gt;",
+	'"': "&quot;",
+	"'": "&#39;",
+};
+const escapeHtml = (value: unknown) =>
+	String(value).replace(/[&<>"']/g, (character) => htmlEscapes[character] ?? character);
+
+const packageCards = packages.map((pkg) => {
+	const summary = packageSummaries[pkg.name] ?? pkg.description;
+	return `<a class="pkg-card" data-package="${escapeHtml(pkg.name)}" data-version="${escapeHtml(pkg.version)}" href="${escapeHtml(pkg.npmUrl)}">
+  <div class="pkg-heading"><div class="pkg-name">${escapeHtml(pkg.name)}</div><span class="pkg-version">v${escapeHtml(pkg.version)}</span></div>
+  <p>${escapeHtml(summary)}</p>
+</a>`;
+}).join("\n");
+
+for (const token of ["{{IMPORT_MAP}}", "{{CORE_VERSION}}", "{{PACKAGE_COUNT}}", "{{PACKAGE_CARDS}}"]) {
+	if (!site.includes(token)) throw new Error(`Landing template is missing ${token}`);
+}
+const siteHtml = site
+	.replace("{{IMPORT_MAP}}", () => JSON.stringify(importMap, null, 2))
+	.replaceAll("{{CORE_VERSION}}", () => escapeHtml(core.version))
+	.replaceAll("{{PACKAGE_COUNT}}", () => String(packages.length))
+	.replace("{{PACKAGE_CARDS}}", () => packageCards);
 ---
 
-<Fragment set:html={site} />
+<Fragment set:html={siteHtml} />

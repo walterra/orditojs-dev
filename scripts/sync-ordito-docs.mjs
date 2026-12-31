@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const DEFAULT_ORDITO_DIR = "../ordito";
 export const DEFAULT_ORDITO_REF = "main";
 export const DEFAULT_OUTPUT_DIR = "src/content/docs";
+export const DEFAULT_PACKAGES_OUTPUT = "src/data/packages.json";
 export const ORDITO_REPOSITORY = "walterra/ordito";
 
 const SITE_ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -372,21 +373,103 @@ async function listMarkdownFiles(directory, base = directory) {
 	return files;
 }
 
+/** Read the canonical package names, versions, and descriptions. */
+export async function readPackageManifests(repositoryRoot) {
+	const packagesDir = resolve(repositoryRoot, "packages");
+	let entries;
+	try {
+		entries = await readdir(packagesDir, { withFileTypes: true });
+	} catch (error) {
+		if (error.code === "ENOENT") return [];
+		throw error;
+	}
+
+	const packages = [];
+	const names = new Set();
+	for (const entry of entries) {
+		if (!entry.isDirectory()) continue;
+		const manifestPath = resolve(packagesDir, entry.name, "package.json");
+		let manifest;
+		try {
+			manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+		} catch (error) {
+			if (error.code === "ENOENT") continue;
+			throw new Error(`Could not read package manifest ${manifestPath}: ${error.message}`);
+		}
+		if (
+			typeof manifest.name !== "string" ||
+			!manifest.name ||
+			typeof manifest.version !== "string" ||
+			!manifest.version
+		) {
+			throw new Error(`Package manifest ${manifestPath} must contain a name and version`);
+		}
+		if (names.has(manifest.name)) {
+			throw new Error(`Duplicate package name in ${manifestPath}: ${manifest.name}`);
+		}
+		names.add(manifest.name);
+		packages.push({
+			name: manifest.name,
+			version: manifest.version,
+			description: typeof manifest.description === "string" ? manifest.description : "",
+			npmUrl: `https://www.npmjs.com/package/${manifest.name}`,
+		});
+	}
+
+	// Keep the framework first, then use a stable alphabetical companion order.
+	return packages.sort((a, b) => {
+		if (a.name === "@orditojs/core") return -1;
+		if (b.name === "@orditojs/core") return 1;
+		return a.name.localeCompare(b.name);
+	});
+}
+
+export function packageVersionsMarkdown(packages) {
+	if (packages.length === 0) return "";
+	const rows = packages.map(
+		(pkg) =>
+			`| \`${pkg.name}\` | \`${pkg.version}\` | [npm](${pkg.npmUrl}) |`,
+	);
+	return [
+		"## Package versions",
+		"",
+		"Versions are read from the package manifests in the synced ordito checkout.",
+		"",
+		"| Package | Version | npm |",
+		"| --- | --- | --- |",
+		...rows,
+	].join("\n");
+}
+
 /** Copy and rewrite the ordito docs into the generated Astro collection. */
 export async function syncOrditoDocs({
 	sourceDir = resolve(SITE_ROOT, DEFAULT_ORDITO_DIR),
 	outputDir = resolve(SITE_ROOT, DEFAULT_OUTPUT_DIR),
+	packagesOutput = resolve(SITE_ROOT, DEFAULT_PACKAGES_OUTPUT),
 	ref = process.env.ORDITO_REF || DEFAULT_ORDITO_REF,
 } = {}) {
 	const repositoryRoot = resolve(sourceDir);
 	const docsDir = resolve(repositoryRoot, "docs");
 	const destination = resolve(outputDir);
+	const packagesDestination = resolve(packagesOutput);
 	if (!ref) throw new Error("The ordito ref must not be empty");
 	if (isWithin(docsDir, destination) || isWithin(destination, docsDir)) {
 		throw new Error("The generated docs directory must not overlap the ordito source docs");
 	}
+	if (isWithin(repositoryRoot, packagesDestination)) {
+		throw new Error("The generated package metadata must be outside the ordito source checkout");
+	}
+	if (
+		isWithin(destination, packagesDestination) ||
+		isWithin(packagesDestination, destination)
+	) {
+		throw new Error("The generated package metadata must not overlap the generated docs");
+	}
 
-	const sourceFiles = await listMarkdownFiles(docsDir);
+	const [sourceFiles, packages] = await Promise.all([
+		listMarkdownFiles(docsDir),
+		readPackageManifests(repositoryRoot),
+	]);
 	if (sourceFiles.length === 0) {
 		throw new Error(`No Markdown documentation found in ${docsDir}`);
 	}
@@ -400,15 +483,21 @@ export async function syncOrditoDocs({
 		}
 		routes.set(route, file.relativePath);
 		const markdown = await readFile(file.path, "utf8");
+		const rewritten = rewriteMarkdownLinks(markdown, {
+			filePath: file.path,
+			docsDir,
+			sourceDir: repositoryRoot,
+			ref,
+		});
+		const versionSection = route === "/docs/packages"
+			? packageVersionsMarkdown(packages)
+			: "";
 		generated.push({
 			relativePath: file.relativePath,
 			route,
-			content: rewriteMarkdownLinks(markdown, {
-				filePath: file.path,
-				docsDir,
-				sourceDir: repositoryRoot,
-				ref,
-			}),
+			content: versionSection
+				? `${rewritten.trimEnd()}\n\n${versionSection}\n`
+				: rewritten,
 		});
 	}
 
@@ -419,12 +508,19 @@ export async function syncOrditoDocs({
 		await mkdir(dirname(path), { recursive: true });
 		await writeFile(path, file.content);
 	}
+	await mkdir(dirname(packagesDestination), { recursive: true });
+	await writeFile(
+		packagesDestination,
+		`${JSON.stringify({ ref, packages }, null, 2)}\n`,
+	);
 
 	return {
 		sourceDir: repositoryRoot,
 		docsDir,
 		outputDir: destination,
+		packagesOutput: packagesDestination,
 		ref,
+		packages,
 		files: generated.map(({ relativePath, route }) => ({ relativePath, route })),
 	};
 }
@@ -433,6 +529,7 @@ export function parseSyncArgs(argv, env = process.env) {
 	const options = {
 		sourceDir: env.ORDITO_DIR,
 		outputDir: env.ORDITO_OUTPUT_DIR,
+		packagesOutput: env.ORDITO_PACKAGES_OUTPUT,
 		ref: env.ORDITO_REF || env.ORDITO_SHA || DEFAULT_ORDITO_REF,
 	};
 	const positional = [];
@@ -449,6 +546,7 @@ export function parseSyncArgs(argv, env = process.env) {
 
 		if (name === "--ref" || name === "--ordito-ref") options.ref = takesValue(inlineValue);
 		else if (name === "--output" || name === "--output-dir") options.outputDir = takesValue(inlineValue);
+		else if (name === "--packages-output" || name === "--packages-output-file") options.packagesOutput = takesValue(inlineValue);
 		else if (name === "--ordito-dir") options.sourceDir = takesValue(inlineValue);
 		else if (argument.startsWith("-")) throw new Error(`Unknown option: ${argument}`);
 		else positional.push(argument);
@@ -461,8 +559,9 @@ export function parseSyncArgs(argv, env = process.env) {
 const USAGE = `Usage: node scripts/sync-ordito-docs.mjs [ordito-dir] [--ref <ref>] [--output <dir>]
 
 Environment: ORDITO_DIR (default: ../ordito), ORDITO_REF (default: main),
-and ORDITO_OUTPUT_DIR (default: src/content/docs). ORDITO_SHA is accepted as
-an alias for ORDITO_REF when a commit SHA is supplied.`;
+ORDITO_OUTPUT_DIR (default: src/content/docs), and ORDITO_PACKAGES_OUTPUT
+(default: src/data/packages.json). ORDITO_SHA is accepted as an alias for
+ORDITO_REF when a commit SHA is supplied.`;
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
 	try {
@@ -474,9 +573,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 				...options,
 				sourceDir: options.sourceDir ? resolve(options.sourceDir) : undefined,
 				outputDir: options.outputDir ? resolve(options.outputDir) : undefined,
+				packagesOutput: options.packagesOutput ? resolve(options.packagesOutput) : undefined,
 			});
 			console.log(
-				`Synced ${result.files.length} docs files from ${result.docsDir} to ${result.outputDir} (ref: ${result.ref})`,
+				`Synced ${result.files.length} docs files and ${result.packages.length} package manifests from ${result.docsDir} (ref: ${result.ref})`,
 			);
 		}
 	} catch (error) {

@@ -84,6 +84,11 @@
   .hero h1{font-size:clamp(2rem,4.2vw,3.1rem); line-height:1.06; margin:14px 0 14px}
   .hero h1 em{font-style:italic; color:var(--accent)}
   .hero .lede{font-size:14.5px; line-height:1.6; color:var(--ink-soft); max-width:52ch; margin-bottom:18px}
+  .hero-version{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 18px; font:400 11px/1.4 var(--mono); color:var(--muted)}
+  .hero-version .label{color:var(--accent)}
+  .hero-version a{color:var(--ink-soft); text-decoration:none}
+  .hero-version a:hover{color:var(--accent)}
+  .hero-version strong{color:var(--accent); font-weight:500}
   .hero-prompt-label{margin:0 0 8px; color:var(--muted); font:400 12px/1.5 var(--sans)}
   .hero-prompt{margin:0 0 16px; padding:10px 14px; border-left:2px solid var(--accent); color:var(--ink-soft); font:400 13px/1.6 var(--mono); max-width:58ch}
   .hero-actions{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px}
@@ -513,7 +518,10 @@
   .pkg-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px}
   .pkg-card{display:flex; flex-direction:column; gap:8px; border:1px solid var(--hairline); border-radius:4px; background:var(--panel); padding:14px 16px 16px; text-decoration:none}
   .pkg-card:hover{border-color:var(--accent); text-decoration:none}
-  .pkg-name{font:500 12px/1 var(--mono); color:var(--accent)}
+  .pkg-heading{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; flex-wrap:wrap}
+  .pkg-name{font:500 12px/1.25 var(--mono); color:var(--accent); overflow-wrap:anywhere}
+  .pkg-version{font:500 10px/1.25 var(--mono); color:var(--muted); white-space:nowrap}
+  .pkg-card:hover .pkg-version{color:var(--accent)}
   .pkg-card p{font-size:12.5px; line-height:1.55; color:var(--ink-soft)}
   @media (max-width:960px){ .pkg-grid{grid-template-columns:1fr 1fr} }
   @media (max-width:620px){ .pkg-grid{grid-template-columns:1fr} }
