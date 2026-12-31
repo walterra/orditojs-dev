@@ -16,6 +16,7 @@ deployment pipeline, while the demos do not need a runtime bundler.
 | `public/cloth.js`       | The generative weave background — a live ordito app.   |
 | `public/demo.js`        | The crossfiltered histogram, map, and table.           |
 | `public/forms.js`       | The read-only Voight-Kampff form playback.             |
+| `public/hero-diagram.js`| The reactive explanatory graph, rendered with `graphChart`. |
 | `public/oscillograph.js`| The skeuomorphic layered-wave instrument.              |
 | `public/world.js`       | Committed Natural Earth map geometry and projection.   |
 
