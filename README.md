@@ -90,6 +90,21 @@ sync after package releases or when previewing another ref. Set
 `ORDITO_PACKAGES_OUTPUT` (or pass `--packages-output`) to override the metadata
 file path for a local validation run.
 
+### Million-rows demo
+
+When the ordito checkout contains `examples/million-rows`, the same sync also
+prepares `public/examples/million-rows/` (ignored by Git) using the example's
+website-mode static preparation. The demo is available at
+`/examples/million-rows/` and uses the site's existing `/ordito-core.js` and
+`/theme.js` facades. Absolute asset URLs keep it working with Astro's
+`trailingSlash: never`.
+
+The ordito checkout does not need to be built beforehand. If its core
+dependencies or `packages/core/dist` are missing, the sync runs
+`pnpm install --frozen-lockfile` and `pnpm --filter @orditojs/core build` in
+that checkout before generating the deterministic dataset. This keeps the
+existing website CI workflow unchanged.
+
 ## Checks
 
 ```sh

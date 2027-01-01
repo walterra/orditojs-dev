@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +10,7 @@ import {
 	parseSyncArgs,
 	rewriteMarkdownLinks,
 	syncOrditoDocs,
+	syncMillionRows,
 } from "./sync-ordito-docs.mjs";
 import { createImportMap } from "../src/import-map.ts";
 
@@ -20,6 +22,7 @@ async function fixture(t) {
 		sourceDir: join(root, "ordito"),
 		outputDir: join(root, "site", "src", "content", "docs"),
 		packagesOutput: join(root, "site", "src", "data", "packages.json"),
+		examplesOutput: join(root, "site", "public", "examples", "million-rows"),
 	};
 }
 
@@ -214,4 +217,40 @@ test("accepts source, output, and ref through CLI/environment options", () => {
 		packagesOutput: "/tmp/env-packages.json",
 		ref: "main",
 	});
+});
+
+test("skips the million-rows demo when the ordito checkout does not contain it", async (t) => {
+	const paths = await fixture(t);
+	const result = await syncMillionRows({
+		sourceDir: paths.sourceDir,
+		outputDir: paths.examplesOutput,
+		ensureReady: false,
+	});
+	assert.equal(result.skipped, true);
+	assert.equal(existsSync(paths.examplesOutput), false);
+});
+
+test("prepares the million-rows static demo through the ordito preparation entry point", async (t) => {
+	const paths = await fixture(t);
+	await putFiles(paths.sourceDir, {
+		"examples/million-rows/scripts/prepare-static.mjs": `
+			import { mkdir, writeFile } from "node:fs/promises";
+			export async function prepareStatic({ destination, basePath }) {
+				await mkdir(destination, { recursive: true });
+				await writeFile(destination + "/index.html", "prepared:" + basePath);
+				return { destination, data: destination + "/data/telemetry.bin" };
+			}
+		`,
+	});
+	const result = await syncMillionRows({
+		sourceDir: paths.sourceDir,
+		outputDir: paths.examplesOutput,
+		ensureReady: false,
+	});
+	assert.equal(result.skipped, false);
+	assert.equal(result.destination, paths.examplesOutput);
+	assert.equal(
+		await readFile(join(paths.examplesOutput, "index.html"), "utf8"),
+		"prepared:/examples/million-rows",
+	);
 });

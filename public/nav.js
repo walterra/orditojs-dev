@@ -8,9 +8,11 @@ if (root) {
     ? [
         { href: "/", label: "home" },
         { href: "/docs", label: "documentation" },
+        { href: "/examples/million-rows/", label: "1M rows" },
       ]
     : [
         { href: "/docs", label: "docs" },
+        { href: "/examples/million-rows/", label: "1M rows" },
         { href: "#why", label: "why" },
         { href: "#model", label: "model" },
         { href: "#code", label: "code" },

@@ -5,9 +5,10 @@ dist/
 # Dependencies
 node_modules/
 
-# Generated from the ordito documentation and package manifests
+# Generated from the ordito documentation, package manifests, and examples
 src/content/docs/
 src/data/packages.json
+public/examples/million-rows/
 
 # Local environment and deployment credentials
 .env
