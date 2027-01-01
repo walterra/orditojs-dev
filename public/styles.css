@@ -75,7 +75,7 @@
   .nav-toggle{display:none; align-items:center; justify-content:center; width:30px; height:30px; padding:0; background:none; border:1px solid var(--hairline-strong); color:var(--ink-soft); border-radius:3px; cursor:pointer; flex:none}
   .nav-toggle:hover{border-color:var(--accent); color:var(--accent)}
   .nav-toggle svg{display:block; width:17px; height:17px; flex:none}
-  .nav-toggle-close{display:none}
+  .nav-toggle .nav-toggle-close{display:none}
   .nav-toggle[aria-expanded="true"] .nav-toggle-open{display:none}
   .nav-toggle[aria-expanded="true"] .nav-toggle-close{display:block}
   @media (max-width:760px){
