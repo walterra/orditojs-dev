@@ -10,6 +10,7 @@ import {
 	rewriteMarkdownLinks,
 	syncOrditoDocs,
 } from "./sync-ordito-docs.mjs";
+import { createImportMap } from "../src/import-map.ts";
 
 async function fixture(t) {
 	const root = await mkdtemp(join(tmpdir(), "ordito-sync-"));
@@ -29,6 +30,26 @@ async function putFiles(root, files) {
 		await writeFile(path, content);
 	}
 }
+
+test("builds one import map for landing and docs from synced manifests", () => {
+	const importMap = createImportMap({
+		packages: [
+			{ name: "@orditojs/core", version: "0.11.4" },
+			{ name: "@orditojs/charts", version: "0.2.0" },
+			{ name: "@orditojs/animation", version: "0.1.0" },
+		],
+	});
+	assert.equal(importMap.imports["@orditojs/core"], "/ordito-core.js");
+	assert.equal(importMap.imports["@orditojs/core-original"], "https://esm.sh/@orditojs/core@0.11.4");
+	assert.equal(importMap.imports["@orditojs/charts"], "https://esm.sh/@orditojs/charts@0.2.0?deps=@orditojs/core@0.11.4&external=@orditojs/core");
+	assert.equal(importMap.imports["@orditojs/animation"], "https://esm.sh/@orditojs/animation@0.1.0?deps=@orditojs/core@0.11.4&external=@orditojs/core");
+});
+
+test("import map rejects missing demo packages", () => {
+	assert.throws(() => createImportMap({
+		packages: [{ name: "@orditojs/core", version: "0.11.4" }],
+	}), /@orditojs\/charts/);
+});
 
 test("rewrites docs links to Astro routes and preserves anchors and external links", async (t) => {
 	const paths = await fixture(t);

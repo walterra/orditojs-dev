@@ -22,6 +22,7 @@ deployment pipeline, while the demos do not need a runtime bundler.
 
 The landing page and docs share `public/theme.js`: the selected `ordito-theme`
 is stored in `localStorage` and restored before CSS loads on navigation and full refreshes.
+The header is rendered with Ordito's `html`/`mount` runtime; `public/nav.js` owns reactive hamburger state and scope-managed listeners. On phones it provides an accessible hamburger dropdown; desktop keeps the full inline menu.
 
 The cloth (`public/cloth.js`) is not decoration bolted on: it is one `signal`, one
 `computed`, one canvas `effect` from `@orditojs/core`, batched per throttled
