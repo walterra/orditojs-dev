@@ -11,6 +11,10 @@ const charts = packages.find((pkg) => pkg.name === "@orditojs/charts");
 if (!charts) {
 	throw new Error("The synced package metadata is missing @orditojs/charts. Run the docs sync first.");
 }
+const animation = packages.find((pkg) => pkg.name === "@orditojs/animation");
+if (!animation) {
+	throw new Error("The synced package metadata is missing @orditojs/animation. Run the docs sync first.");
+}
 
 // Keep the demo import map on one core instance while following the same
 // synced manifests as the visible version information.
@@ -19,6 +23,7 @@ const importMap = {
 		"@orditojs/core": "/ordito-core.js",
 		"@orditojs/core-original": `https://esm.sh/@orditojs/core@${core.version}`,
 		"@orditojs/charts": `https://esm.sh/@orditojs/charts@${charts.version}?deps=@orditojs/core@${core.version}&external=@orditojs/core`,
+		"@orditojs/animation": `https://esm.sh/@orditojs/animation@${animation.version}?deps=@orditojs/core@${core.version}&external=@orditojs/core`,
 	},
 };
 
@@ -27,6 +32,7 @@ const importMap = {
 const packageSummaries: Record<string, string> = {
 	"@orditojs/core": "the framework: fine-grained state, keyed resources, schema-native forms, zero-vdom runtime.",
 	"@orditojs/charts": "reactive svg charts from columnar data. theme-agnostic, csp-safe, no chart library underneath.",
+	"@orditojs/animation": "reactive timeline playback: looping, holds, seek/reset, and deterministic scheduler injection.",
 	"@orditojs/ui-components": "the component kit: button, modal, dropdown, popover, tabs, badge, field, navbar. themed by a small hand-written css system.",
 	"@orditojs/react-adapter": "react interop: hooks that consume ordito state through useSyncExternalStore. bring ordito into a react app, or the reverse.",
 	"@orditojs/markdown": "commonmark + gfm rendered to template results, on the unified stack. sanitized by default, compiled once per source.",

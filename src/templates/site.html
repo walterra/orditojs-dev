@@ -225,8 +225,8 @@
       conducts a Voight-Kampff test, played back automatically. every control is disabled; underneath,
       a real ordito form owns the values, validation and dirty tracking. the
       playback writes through the form's field signals and simulates each edit
-      with touch(); the right-hand graph reads those same signals — no mock
-      state, no submit path. location offers
+      with touch(); @orditojs/animation supplies the reactive timeline, and the
+      right-hand graph reads those same signals — no mock state, no submit path. location offers
       autocomplete suggestions; the email field deliberately fails validation
       once, then the playback corrects it.</p>
     </div>
@@ -315,7 +315,7 @@ small, explicit API — no runtime dependency chain to manage.</p>
       <div class="label" style="margin-bottom:8px">packages</div>
       <ul class="footer-links">
         <li><a href="https://www.npmjs.com/package/@orditojs/core">@orditojs/core</a></li>
-        <li>@orditojs/charts · testing · markdown</li>
+        <li>@orditojs/charts · @orditojs/animation · testing · markdown</li>
         <li>ui-components · react-adapter</li>
         <li>arrow · icons</li>
       </ul>
