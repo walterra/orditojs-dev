@@ -95,7 +95,7 @@ file path for a local validation run.
 When the ordito checkout contains `examples/million-rows`, the same sync also
 prepares `public/examples/million-rows/` (ignored by Git) using the example's
 website-mode static preparation. The demo is available at
-`/examples/million-rows/` and uses the site's existing `/ordito-core.js` and
+`/examples/million-rows` and uses the site's existing `/ordito-core.js` and
 `/theme.js` facades. Absolute asset URLs keep it working with Astro's
 `trailingSlash: never`.
 

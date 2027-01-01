@@ -254,3 +254,15 @@ test("prepares the million-rows static demo through the ordito preparation entry
 		"prepared:/examples/million-rows",
 	);
 });
+
+test("million-rows navigation uses Astro's slash-less route", async () => {
+	for (const path of [
+		"../public/nav.js",
+		"../src/templates/site.html",
+		"../src/layouts/DocsLayout.astro",
+	]) {
+		const text = await readFile(new URL(path, import.meta.url), "utf8");
+		assert.match(text, /examples\/million-rows/);
+		assert.doesNotMatch(text, /examples\/million-rows\//);
+	}
+});
