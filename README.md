@@ -20,6 +20,9 @@ deployment pipeline, while the demos do not need a runtime bundler.
 | `public/oscillograph.js`| The skeuomorphic layered-wave instrument.              |
 | `public/world.js`       | Committed Natural Earth map geometry and projection.   |
 
+The landing page and docs share `public/theme.js`: the selected `ordito-theme`
+is stored in `localStorage` and restored before CSS loads on navigation and full refreshes.
+
 The cloth (`public/cloth.js`) is not decoration bolted on: it is one `signal`, one
 `computed`, one canvas `effect` from `@orditojs/core`, batched per throttled
 frame — the framework rendering its own demo, from a CDN ESM import. It pauses
