@@ -237,7 +237,7 @@ test("prepares the million-rows static demo through the ordito preparation entry
 			import { mkdir, writeFile } from "node:fs/promises";
 			export async function prepareStatic({ destination, basePath }) {
 				await mkdir(destination, { recursive: true });
-				await writeFile(destination + "/index.html", "prepared:" + basePath);
+				await writeFile(destination + "/index.html", '<!doctype html><html><head><link rel="stylesheet" href="' + basePath + '/src/style.css" /></head><body class="million-rows-body"><div id="app"></div><script type="module" src="' + basePath + '/src/app.js"></script></body></html>');
 				return { destination, data: destination + "/data/telemetry.bin" };
 			}
 		`,
@@ -249,17 +249,19 @@ test("prepares the million-rows static demo through the ordito preparation entry
 	});
 	assert.equal(result.skipped, false);
 	assert.equal(result.destination, paths.examplesOutput);
-	assert.equal(
-		await readFile(join(paths.examplesOutput, "index.html"), "utf8"),
-		"prepared:/examples/million-rows",
-	);
+	const html = await readFile(join(paths.examplesOutput, "index.html"), "utf8");
+	assert.match(html, /data-ordito-header="docs"/);
+	assert.match(html, /href="\/styles\.css"/);
+	assert.match(html, /src="\/nav\.js"/);
+	assert.match(html, /#app \[data-testid="theme-toggle"\]/);
+	assert.match(html, /href="\/examples\/million-rows"/);
 });
 
 test("million-rows navigation uses Astro's slash-less route", async () => {
 	for (const path of [
 		"../public/nav.js",
 		"../src/templates/site.html",
-		"../src/layouts/DocsLayout.astro",
+		"../src/shared-header.html",
 	]) {
 		const text = await readFile(new URL(path, import.meta.url), "utf8");
 		assert.match(text, /examples\/million-rows/);

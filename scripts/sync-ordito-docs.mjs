@@ -487,6 +487,27 @@ async function ensureMillionRowsReady(sourceDir) {
 	}
 }
 
+async function addSharedHeader(destination) {
+	const path = join(destination, "index.html");
+	let html = await readFile(path, "utf8");
+	const header = await readFile(join(SITE_ROOT, "src", "shared-header.html"), "utf8");
+	const appStyles = /<link rel="stylesheet" href="[^"]*src\/style\.css" \/>/;
+	const stylesMatch = html.match(appStyles);
+	if (stylesMatch === null) throw new Error("Could not find the demo stylesheet in index.html");
+	html = html.replace(
+		stylesMatch[0],
+		`<link rel="stylesheet" href="/styles.css" />\n  <style>#app [data-testid="theme-toggle"]{display:none}</style>\n  ${stylesMatch[0]}`,
+	);
+	const body = /<body[^>]*>/;
+	const bodyMatch = html.match(body);
+	if (bodyMatch === null) throw new Error("Could not find the demo body in index.html");
+	html = html.replace(
+		bodyMatch[0],
+		`${bodyMatch[0]}\n<div class="scrim" aria-hidden="true"></div>\n${header}\n  <script type="module" src="/nav.js"></script>`,
+	);
+	await writeFile(path, html);
+}
+
 /**
  * Prepare the million-rows example as a static public demo. The ordito
  * checkout is allowed to be unbuilt (as it is in the website CI), so install
@@ -514,6 +535,7 @@ export async function syncMillionRows({
 		destination: resolve(outputDir),
 		basePath: "/examples/million-rows",
 	});
+	await addSharedHeader(result.destination);
 	return { skipped: false, sourceDir: repositoryRoot, ...result };
 }
 
