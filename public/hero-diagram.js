@@ -1,11 +1,13 @@
-import { signal, computed, effect, batch, html, mount } from "@orditojs/core";
+import { signal, computed, effect, html, mount } from "@orditojs/core";
 import { graphChart } from "@orditojs/charts";
+import { timeline } from "@orditojs/animation";
 
 /*
  * The hero's explanatory graph is a small Ordito app, not a CSS animation.
  * The node/edge SVG is rendered by @orditojs/charts' graphChart; this module
- * owns the explanatory state and animation. query -> rows -> rowText is the
- * live data path. The effect counts actual flushes; html bindings render the
+ * owns the explanatory state and geometry; @orditojs/animation owns the
+ * reactive clock. query -> rows -> rowText is the live data path. The effect
+ * counts actual flushes; html bindings render the
  * graph and its readout. The pulse is an illustrative update cycle, while the
  * values and flush count are real.
  */
@@ -15,12 +17,10 @@ if (root) {
   const AI_CHARACTERS = ["HAL", "Data", "Marvin", "GLaDOS"];
   const QUERIES = ["h", "ha", "hal", ""];
   const STAGE_SECONDS = 1.5;
-  const FRAME_MS = 33;
   const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
 
   const query = signal("h");
-  const phase = signal(motionQuery.matches ? STAGE_SECONDS * 2.35 : 0);
-  const stage = signal(motionQuery.matches ? 2 : 0);
+  let queryIndex = 0;
   const reducedMotion = signal(motionQuery.matches);
   const status = signal("live");
   const flushCount = signal(0);
@@ -70,6 +70,27 @@ if (root) {
     ["computed", "effect"],
     ["effect", "dom"],
   ];
+  const playback = timeline({
+    duration: STAGES.length * STAGE_SECONDS,
+    loop: true,
+    frameRate: 30,
+  });
+  if (motionQuery.matches) playback.seek(STAGE_SECONDS * 2.35);
+  const phase = computed(() => playback.time());
+  const stage = computed(() =>
+    Math.floor(playback.time() / STAGE_SECONDS) % STAGES.length,
+  );
+
+  let previousCycle = playback.cycle.peek();
+  effect(() => {
+    const nextCycle = playback.cycle();
+    if (nextCycle === previousCycle) return;
+    const cycles = nextCycle - previousCycle;
+    previousCycle = nextCycle;
+    queryIndex = (queryIndex + cycles) % QUERIES.length;
+    query.set(QUERIES[queryIndex]);
+  });
+
   const active = computed(() => ACTIVE_NODES[stage()]);
   const activeEdge = computed(() => STAGES[stage()].edge);
   const stageText = computed(() => stage() === 0
@@ -180,54 +201,18 @@ if (root) {
   mount(view, root);
 
   let visible = false;
-  let raf = null;
-  let lastNow = null;
-  let lastPaint = 0;
-  let elapsed = motionQuery.matches ? STAGE_SECONDS * 2.35 : 0;
-  let queryIndex = 0;
 
   function shouldAnimate() {
     return visible && !reducedMotion.peek() && !document.hidden;
   }
 
   function sync() {
-    if (raf !== null) cancelAnimationFrame(raf);
-    raf = null;
-    lastNow = null;
-    lastPaint = 0;
     const nextStatus = document.hidden ? "hidden"
       : !visible ? "offscreen"
       : reducedMotion.peek() ? "static" : "live";
     if (status.peek() !== nextStatus) status.set(nextStatus);
-    if (shouldAnimate()) raf = requestAnimationFrame(frame);
-  }
-
-  function frame(now) {
-    raf = null;
-    if (!shouldAnimate()) return;
-    if (lastNow === null) {
-      lastNow = now;
-      lastPaint = now;
-    }
-    elapsed += Math.min(100, now - lastNow) / 1000;
-    lastNow = now;
-    if (now - lastPaint < FRAME_MS) {
-      raf = requestAnimationFrame(frame);
-      return;
-    }
-    lastPaint = now;
-    const nextStage = Math.floor(elapsed / STAGE_SECONDS) % STAGES.length;
-    batch(() => {
-      if (nextStage !== stage.peek()) {
-        if (nextStage === 0) {
-          queryIndex = (queryIndex + 1) % QUERIES.length;
-          query.set(QUERIES[queryIndex]);
-        }
-        stage.set(nextStage);
-      }
-      phase.set(elapsed);
-    });
-    raf = requestAnimationFrame(frame);
+    if (shouldAnimate()) playback.play();
+    else playback.pause();
   }
 
   if ("IntersectionObserver" in window) {

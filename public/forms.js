@@ -15,15 +15,16 @@ import {
   boolean,
   computed,
   createForm,
+  effect,
   html,
   keyed,
   mount,
   number,
   object,
-  signal,
   string,
   trace,
 } from "./ordito-trace.js";
+import { timeline } from "@orditojs/animation";
 
 // Block scope keeps this module's names out of the other inlined demos when
 // the widget build concatenates the page's modules into one script.
@@ -215,7 +216,19 @@ import {
     return values;
   }
 
-  const vkPlayback = signal(0);
+  const vkTimeline = timeline({
+    duration: vkTotal,
+    hold: vkHold,
+    loop: true,
+  });
+  const vkReduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (vkReduce) vkTimeline.seek(vkTotal + vkHold);
+
+  const vkPlayback = computed(() => {
+    const time = vkTimeline.time();
+    const index = vkSteps.findIndex((step) => time < step.start + step.duration + step.gap);
+    return index < 0 ? vkSteps.length : index;
+  });
   const vkPlaybackLabel = computed(() => {
     const index = vkPlayback();
     if (index >= vkSteps.length) return "playback complete";
@@ -362,58 +375,45 @@ import {
     }
   }
 
-  const vkReduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (vkReduce) {
     trace.reset("form");
     trace.begin("form");
     vkResetPlayback();
     for (const step of vkSteps) vkSetField(step.key, step.value);
-    trace.run("form · playback write", "write", "form", () => vkPlayback.set(vkSteps.length));
   } else if (vkMountPoint) {
-    let vkRaf = null;
-    let vkStartedAt = null;
-    let vkLastTime = null;
+    let previousCycle = vkTimeline.cycle.peek();
 
-    function vkFrameBody(now) {
-      if (vkStartedAt === null) vkStartedAt = now;
-      const elapsed = (now - vkStartedAt) / 1000;
-      const time = elapsed % (vkTotal + vkHold);
-      if (vkLastTime !== null && time < vkLastTime) {
-        trace.reset("form");
-        trace.begin("form");
-        vkResetPlayback();
-      }
-      vkLastTime = time;
-      const values = vkValuesAt(time);
-      for (const [key, value] of Object.entries(values)) vkSetField(key, value);
-
-      let index = vkSteps.findIndex((step) => time < step.start + step.duration + step.gap);
-      if (index < 0) index = vkSteps.length;
-      if (index !== vkPlayback.peek()) {
-        trace.run("form · playback write", "write", "form", () => vkPlayback.set(index));
-      }
-      vkRaf = requestAnimationFrame(vkFrame);
-    }
-
-    function vkFrame(now) {
-      trace.run("form · playback frame", "frame", "form", () => vkFrameBody(now));
-    }
+    // Apply each timeline sample as one reactive write batch. On a loop wrap,
+    // reset the form before applying time zero so dirty/touched follow playback.
+    effect(() => {
+      trace.run("form · playback frame", "frame", "form", () => {
+        const cycle = vkTimeline.cycle();
+        const time = vkTimeline.time();
+        if (cycle !== previousCycle) {
+          previousCycle = cycle;
+          trace.reset("form");
+          trace.begin("form");
+          vkResetPlayback();
+        }
+        const values = vkValuesAt(time);
+        trace.run("form · playback write", "write", "form", () => {
+          for (const [key, value] of Object.entries(values)) vkSetField(key, value);
+        });
+      });
+    });
 
     function vkStart() {
-      if (vkRaf !== null) return;
+      if (vkTimeline.playing.peek()) return;
       trace.reset("form");
       trace.begin("form");
+      vkTimeline.reset();
+      previousCycle = vkTimeline.cycle.peek();
       vkResetPlayback();
-      vkStartedAt = null;
-      vkLastTime = null;
-      vkRaf = requestAnimationFrame(vkFrame);
+      vkTimeline.play();
     }
 
     function vkStop() {
-      if (vkRaf !== null) cancelAnimationFrame(vkRaf);
-      vkRaf = null;
-      vkStartedAt = null;
-      vkLastTime = null;
+      vkTimeline.pause();
     }
 
     if ("IntersectionObserver" in window) {
