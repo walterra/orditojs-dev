@@ -1,6 +1,8 @@
 ---
 import { render } from "astro:content";
 import type { CollectionEntry } from "astro:content";
+import packageData from "../data/packages.json";
+import { createImportMap } from "../import-map";
 import {
 	docsPath,
 	docsSlug,
@@ -18,6 +20,7 @@ const { Content } = await render(entry);
 const navigation = sortDocsEntries(entries);
 const currentSlug = docsSlug(entry);
 const title = docsTitle(entry);
+const importMap = createImportMap(packageData);
 ---
 
 <!doctype html>
@@ -25,6 +28,7 @@ const title = docsTitle(entry);
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap" set:html={JSON.stringify(importMap)}></script>
 <script is:inline src="/theme.js"></script>
 <title>ordito docs — {title}</title>
 <meta name="description" content={`ordito documentation: ${title}`}>
@@ -76,10 +80,11 @@ const title = docsTitle(entry);
 </head>
 <body>
 <div class="scrim" aria-hidden="true"></div>
+<div data-ordito-header="docs">
 <nav class="docs-nav" aria-label="Main navigation">
   <div class="wrap nav-in">
     <a class="wordmark" href="/">ordito</a>
-    <div class="nav-links">
+    <div class="nav-links" id="docs-nav-links">
       <a href="/">home</a>
       <a href="/docs">documentation</a>
     </div>
@@ -91,8 +96,13 @@ const title = docsTitle(entry);
       <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
       <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
     </button>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="docs-nav-links" aria-label="Open menu" title="Menu">
+      <svg class="nav-toggle-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg class="nav-toggle-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
 </nav>
+</div>
 
 <div class="wrap docs-shell">
   <aside class="docs-sidebar" aria-label="Documentation navigation">
@@ -116,5 +126,6 @@ const title = docsTitle(entry);
     <span><a href="/">← back to the site</a> · <a href="https://github.com/walterra/ordito">source on GitHub</a></span>
   </div>
 </footer>
+<script type="module" src="/nav.js"></script>
 </body>
 </html>

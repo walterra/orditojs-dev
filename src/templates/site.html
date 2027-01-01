@@ -19,10 +19,11 @@
 
 <div class="scrim" aria-hidden="true"></div>
 
+<div data-ordito-header="site">
 <nav>
   <div class="wrap nav-in">
     <span class="wordmark">ordito</span>
-    <div class="nav-links">
+    <div class="nav-links" id="site-nav-links">
       <a href="/docs">docs</a>
       <a href="#why">why</a>
       <a href="#model">model</a>
@@ -40,8 +41,13 @@
       <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
       <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
     </button>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav-links" aria-label="Open menu" title="Menu">
+      <svg class="nav-toggle-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg class="nav-toggle-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
 </nav>
+</div>
 
 <header class="hero">
   <div class="wrap">
@@ -350,5 +356,6 @@ small, explicit API — no runtime dependency chain to manage.</p>
 <script type="module" src="/demo.js"></script>
 <script type="module" src="/forms.js"></script>
 <script type="module" src="/oscillograph.js"></script>
+<script type="module" src="/nav.js"></script>
 </body>
 </html>
