@@ -13,6 +13,7 @@ import {
 	syncMillionRows,
 } from "./sync-ordito-docs.mjs";
 import { createImportMap } from "../src/import-map.ts";
+import { groupDocsEntries } from "../src/docs-utils.ts";
 
 async function fixture(t) {
 	const root = await mkdtemp(join(tmpdir(), "ordito-sync-"));
@@ -120,6 +121,25 @@ test("maps index files to docs home and nested index routes", async (t) => {
 	assert.ok(guide.includes("[Home](/docs#top)"));
 });
 
+test("syncs host theming and host recipe routes", async (t) => {
+	const paths = await fixture(t);
+	await putFiles(paths.sourceDir, {
+		"docs/index.md": "[Host theming](host-theming.md)\n[Pi Roam](recipes/pi-roam.md)",
+		"docs/host-theming.md": "# Host theming",
+		"docs/agent-host-integration.md": "[Host theming](host-theming.md)",
+		"docs/recipes/pi-roam.md": "# Pi Roam",
+		"docs/recipes/kibana-eui.md": "# Kibana/EUI",
+	});
+
+	await syncOrditoDocs(paths);
+	const home = await readFile(join(paths.outputDir, "index.md"), "utf8");
+	assert.match(home, /\]\(\/docs\/host-theming\)/);
+	assert.match(home, /\]\(\/docs\/recipes\/pi-roam\)/);
+	const agent = await readFile(join(paths.outputDir, "agent-host-integration.md"), "utf8");
+	assert.match(agent, /\]\(\/docs\/host-theming\)/);
+	assert.match(await readFile(join(paths.outputDir, "recipes/kibana-eui.md"), "utf8"), /# Kibana\/EUI/);
+});
+
 test("supports reference links and leaves code examples untouched", () => {
 	const markdown = [
 		"[README][repo]",
@@ -187,6 +207,45 @@ test("generates package metadata and a versions table from package manifests", a
 	assert.ok(packagesDoc.includes("| `@orditojs/core` | `0.11.3` |"));
 	assert.ok(packagesDoc.includes("| `@orditojs/arrow` | `0.1.4` |"));
 	assert.ok(packagesDoc.includes("[npm](https://www.npmjs.com/package/@orditojs/core)"));
+});
+
+test("groups general guides and nests host recipes without dropping entries", () => {
+	const entries = [
+		{ id: "examples" },
+		{ id: "recipes/pi-roam" },
+		{ id: "host-theming" },
+		{ id: "getting-started" },
+		{ id: "agent-host-integration" },
+		{ id: "recipes/kibana-eui" },
+		{ id: "api" },
+		{ id: "core-concepts" },
+		{ id: "packages" },
+		{ id: "" },
+		{ id: "future-guide" },
+	];
+	const groups = groupDocsEntries(entries);
+	assert.deepEqual(groups.map((group) => group.label), [
+		"Guides",
+		"Theming & host integration",
+		"Other",
+	]);
+	assert.deepEqual(groups[0].entries.map((entry) => entry.id), [
+		"",
+		"getting-started",
+		"core-concepts",
+		"packages",
+		"api",
+		"examples",
+	]);
+	assert.deepEqual(groups[1].entries.map((entry) => entry.id), [
+		"host-theming",
+		"agent-host-integration",
+	]);
+	assert.deepEqual(groups[1].nested?.[0].entries.map((entry) => entry.id), [
+		"recipes/pi-roam",
+		"recipes/kibana-eui",
+	]);
+	assert.deepEqual(groups[2].entries.map((entry) => entry.id), ["future-guide"]);
 });
 
 test("accepts source, output, and ref through CLI/environment options", () => {

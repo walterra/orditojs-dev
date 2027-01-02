@@ -32,7 +32,18 @@ export function docsTitle(entry: DocsEntryLike): string {
 	return heading || docsSlug(entry) || "ordito documentation";
 }
 
-const navigationOrder = ["", "getting-started", "core-concepts", "packages", "api", "examples"];
+const navigationOrder = [
+	"",
+	"getting-started",
+	"core-concepts",
+	"packages",
+	"host-theming",
+	"agent-host-integration",
+	"recipes/pi-roam",
+	"recipes/kibana-eui",
+	"api",
+	"examples",
+];
 
 export function sortDocsEntries<T extends DocsEntryLike>(entries: T[]): T[] {
 	return [...entries].sort((a, b) => {
@@ -46,4 +57,37 @@ export function sortDocsEntries<T extends DocsEntryLike>(entries: T[]): T[] {
 		}
 		return aSlug.localeCompare(bSlug);
 	});
+}
+
+export interface DocsNavigationGroup<T extends DocsEntryLike> {
+	label: string;
+	entries: T[];
+	nested?: { label: string; entries: T[] }[];
+}
+
+const guideSlugs = new Set(["", "getting-started", "core-concepts", "packages", "api", "examples"]);
+const themingSlugs = new Set(["host-theming", "agent-host-integration"]);
+const recipeSlugs = new Set(["recipes/pi-roam", "recipes/kibana-eui"]);
+
+/** Group the sidebar without hiding any entries or collapsing any groups. */
+export function groupDocsEntries<T extends DocsEntryLike>(entries: T[]): DocsNavigationGroup<T>[] {
+	const sorted = sortDocsEntries(entries);
+	const take = (slugs: Set<string>): T[] => sorted.filter((entry) => slugs.has(docsSlug(entry)));
+	const guides = take(guideSlugs);
+	const theming = take(themingSlugs);
+	const recipes = take(recipeSlugs);
+	const groupedSlugs = new Set([...guides, ...theming, ...recipes].map((entry) => docsSlug(entry)));
+	const other = sorted.filter((entry) => !groupedSlugs.has(docsSlug(entry)));
+	const groups: DocsNavigationGroup<T>[] = [];
+
+	if (guides.length > 0) groups.push({ label: "Guides", entries: guides });
+	if (theming.length > 0 || recipes.length > 0) {
+		groups.push({
+			label: "Theming & host integration",
+			entries: theming,
+			...(recipes.length > 0 ? { nested: [{ label: "Host recipes", entries: recipes }] } : {}),
+		});
+	}
+	if (other.length > 0) groups.push({ label: "Other", entries: other });
+	return groups;
 }

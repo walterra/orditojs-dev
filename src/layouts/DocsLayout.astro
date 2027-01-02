@@ -8,7 +8,7 @@ import {
 	docsPath,
 	docsSlug,
 	docsTitle,
-	sortDocsEntries,
+	groupDocsEntries,
 } from "../docs-utils";
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
 
 const { entry, entries } = Astro.props;
 const { Content } = await render(entry);
-const navigation = sortDocsEntries(entries);
+const navigation = groupDocsEntries(entries);
 const currentSlug = docsSlug(entry);
 const title = docsTitle(entry);
 const importMap = createImportMap(packageData);
@@ -42,7 +42,12 @@ const importMap = createImportMap(packageData);
 .docs-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:52px;padding-top:42px;padding-bottom:64px;align-items:start}
 .docs-sidebar{position:sticky;top:82px;min-width:0}
 .docs-sidebar .label{display:block;margin-bottom:14px}
-.docs-sidebar ul{list-style:none;display:flex;flex-direction:column;gap:3px}
+.docs-sidebar .docs-nav-list{list-style:none;display:flex;flex-direction:column;gap:3px}
+.docs-sidebar .docs-nav-group+.docs-nav-group{margin-top:20px}
+.docs-sidebar .docs-nav-group-label{display:block;margin:0 0 8px;color:var(--muted);font:500 10.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.docs-sidebar .docs-nav-nested{margin:4px 0 0 12px;padding-left:10px;border-left:1px solid var(--hairline)}
+.docs-sidebar .docs-nav-nested-label{display:block;padding:7px 10px 3px;color:var(--muted);font-size:11px;line-height:1.35}
+.docs-sidebar .docs-nav-nested-list{gap:2px}
 .docs-sidebar a{display:block;padding:7px 10px;border-left:2px solid transparent;color:var(--ink-soft);font-size:13px;line-height:1.35;text-decoration:none}
 .docs-sidebar a:hover{color:var(--accent);border-left-color:var(--hairline-strong);text-decoration:none}
 .docs-sidebar a[aria-current="page"]{color:var(--accent);border-left-color:var(--accent);background:var(--accent-soft)}
@@ -57,6 +62,10 @@ const importMap = createImportMap(packageData);
 .docs-prose ul,.docs-prose ol{margin:0 0 18px;padding-left:24px}
 .docs-prose li{margin:6px 0;padding-left:3px}
 .docs-prose li::marker{color:var(--accent)}
+.docs-prose ul.contains-task-list{padding-left:0;list-style:none}
+.docs-prose li.task-list-item{padding-left:0;list-style:none}
+.docs-prose li.task-list-item::marker{content:""}
+.docs-prose li.task-list-item>input[type="checkbox"]{margin:0 8px 0 0;vertical-align:middle;accent-color:var(--accent)}
 .docs-prose a{color:var(--accent);text-decoration:underline;text-decoration-color:var(--hairline-strong);text-underline-offset:3px;overflow-wrap:anywhere}
 .docs-prose a:hover{text-decoration-color:var(--accent)}
 .docs-prose strong{color:var(--ink);font-weight:600}
@@ -73,8 +82,9 @@ const importMap = createImportMap(packageData);
 .docs-footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .docs-footer a{color:var(--ink-soft)}
 .docs-footer a:hover{color:var(--accent)}
-@media(max-width:800px){.docs-shell{grid-template-columns:1fr;gap:28px;padding-top:28px}.docs-sidebar{position:static}.docs-sidebar ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.docs-main{max-width:none}}
-@media(max-width:480px){.docs-sidebar ul{grid-template-columns:1fr}.docs-prose{font-size:14px}.docs-prose pre{font-size:11.5px}}
+@media(max-width:800px){.docs-shell{grid-template-columns:1fr;gap:28px;padding-top:28px}.docs-sidebar{position:static}.docs-sidebar .docs-nav-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.docs-main{max-width:none}}
+@media(max-width:480px){.docs-sidebar .docs-nav-list{grid-template-columns:1fr}.docs-prose{font-size:14px}.docs-prose pre{font-size:11.5px}}
+.docs-sidebar .docs-nav-nested-list{display:flex;flex-direction:column}
 </style>
 <script data-goatcounter="https://ordito.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
@@ -86,12 +96,28 @@ const importMap = createImportMap(packageData);
 <div class="wrap docs-shell">
   <aside class="docs-sidebar" aria-label="Documentation navigation">
     <span class="label">documentation</span>
-    <ul>
-      {navigation.map((item) => {
-        const slug = docsSlug(item);
-        return <li><a href={docsPath(slug)} aria-current={currentSlug === slug ? "page" : undefined}>{docsTitle(item)}</a></li>;
-      })}
-    </ul>
+    {navigation.map((group) => (
+      <section class="docs-nav-group" aria-label={group.label}>
+        <div class="docs-nav-group-label">{group.label}</div>
+        <ul class="docs-nav-list">
+          {group.entries.map((item) => {
+            const slug = docsSlug(item);
+            return <li><a href={docsPath(slug)} aria-current={currentSlug === slug ? "page" : undefined}>{docsTitle(item)}</a></li>;
+          })}
+          {group.nested?.map((nested) => (
+            <li class="docs-nav-nested">
+              <div class="docs-nav-nested-label">{nested.label}</div>
+              <ul class="docs-nav-list docs-nav-nested-list">
+                {nested.entries.map((item) => {
+                  const slug = docsSlug(item);
+                  return <li><a href={docsPath(slug)} aria-current={currentSlug === slug ? "page" : undefined}>{docsTitle(item)}</a></li>;
+                })}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
   </aside>
   <main class="docs-main">
     <div class="kicker">ordito / documentation</div>
