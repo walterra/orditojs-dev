@@ -60,6 +60,7 @@
   nav{position:sticky; top:0; z-index:10; background:color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--hairline)}
   .nav-in{display:flex; align-items:center; gap:22px; height:50px}
   .wordmark{font:600 17px/1 var(--serif); color:var(--ink)}
+  .site-nav .wordmark{text-decoration:none}
   .nav-links{display:flex; gap:18px; margin-left:auto}
   .nav-links a{font:400 13px/1 var(--sans); color:var(--ink-soft)}
   .nav-links a:hover{color:var(--ink); text-decoration:none}
@@ -226,6 +227,18 @@
   .rules li b{font-weight:500; color:var(--ink)}
   .rules .n{font:500 11px/1.6 var(--mono); color:var(--accent); flex-shrink:0}
   .rules code{font:400 11.5px/1 var(--mono); color:var(--accent)}
+
+  .example-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  .example-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:18px 20px;border:1px solid var(--hairline);border-radius:4px;background:var(--panel)}
+  .example-card h2,.example-card h3{font-size:1.05rem;line-height:1.25;font-weight:500}
+  .example-card h2 a,.example-card h3 a{color:var(--ink)}
+  .example-card h2 a:hover,.example-card h3 a:hover{color:var(--accent);text-decoration:none}
+  .example-card p{font-size:13px;line-height:1.6;color:var(--ink-soft)}
+  .example-apis{color:var(--muted);font:400 11px/1.5 var(--mono)}
+  .example-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+  .example-tags span{padding:4px 6px;border-radius:3px;background:var(--accent-soft);color:var(--accent);font:500 10px/1.2 var(--mono);letter-spacing:.04em}
+  .example-card-footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  @media(max-width:960px){.example-grid{grid-template-columns:1fr}}
 
   footer{border-top:1px solid var(--hairline); padding:24px 0 36px; color:var(--muted); font:400 12px/1.6 var(--sans); margin-top:40px}
   .footer-grid{display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:24px}

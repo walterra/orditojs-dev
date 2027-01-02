@@ -1,6 +1,8 @@
 ---
 import site from "../templates/site.html?raw";
 import packageData from "../data/packages.json";
+import exampleData from "../data/examples.json";
+import sharedHeader from "../shared-header.html?raw";
 import { createImportMap } from "../import-map";
 
 const packages = packageData.packages;
@@ -36,6 +38,21 @@ const htmlEscapes: Record<string, string> = {
 const escapeHtml = (value: unknown) =>
 	String(value).replace(/[&<>"']/g, (character) => htmlEscapes[character] ?? character);
 
+const featuredExamples = exampleData.examples
+	.filter((example) => example.featured)
+	.slice(0, 3)
+	.map((example) => {
+		const tags = example.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("");
+		const apis = example.apis.map((api) => escapeHtml(api)).join(" · ");
+		return `<article class="example-card">
+  <div class="label accent-label">${escapeHtml(example.dataset ?? "interactive")}</div>
+  <h3><a href="${escapeHtml(example.live)}">${escapeHtml(example.title)}</a></h3>
+  <p>${escapeHtml(example.summary)}</p>
+  <div class="example-apis">${apis}</div>
+  <div class="example-tags">${tags}</div>
+</article>`;
+	}).join("\n");
+
 const packageCards = packages.map((pkg) => {
 	const summary = packageSummaries[pkg.name] ?? pkg.description;
 	return `<a class="pkg-card" data-package="${escapeHtml(pkg.name)}" data-version="${escapeHtml(pkg.version)}" href="${escapeHtml(pkg.npmUrl)}">
@@ -44,14 +61,16 @@ const packageCards = packages.map((pkg) => {
 </a>`;
 }).join("\n");
 
-for (const token of ["{{IMPORT_MAP}}", "{{CORE_VERSION}}", "{{PACKAGE_COUNT}}", "{{PACKAGE_CARDS}}"]) {
+for (const token of ["{{IMPORT_MAP}}", "{{CORE_VERSION}}", "{{PACKAGE_COUNT}}", "{{PACKAGE_CARDS}}", "{{SHARED_HEADER}}", "{{FEATURED_EXAMPLES}}"]) {
 	if (!site.includes(token)) throw new Error(`Landing template is missing ${token}`);
 }
 const siteHtml = site
 	.replace("{{IMPORT_MAP}}", () => JSON.stringify(importMap, null, 2))
 	.replaceAll("{{CORE_VERSION}}", () => escapeHtml(core.version))
 	.replaceAll("{{PACKAGE_COUNT}}", () => String(packages.length))
-	.replace("{{PACKAGE_CARDS}}", () => packageCards);
+	.replace("{{PACKAGE_CARDS}}", () => packageCards)
+	.replace("{{SHARED_HEADER}}", () => sharedHeader)
+	.replace("{{FEATURED_EXAMPLES}}", () => featuredExamples);
 ---
 
 <Fragment set:html={siteHtml} />

@@ -19,35 +19,7 @@
 
 <div class="scrim" aria-hidden="true"></div>
 
-<div data-ordito-header="site">
-<nav>
-  <div class="wrap nav-in">
-    <span class="wordmark">ordito</span>
-    <div class="nav-links" id="site-nav-links">
-      <a href="/docs">docs</a>
-      <a href="#why">why</a>
-      <a href="#model">model</a>
-      <a href="#code">code</a>
-      <a href="#oscillograph">scope</a>
-      <a href="#forms">forms</a>
-      <a href="#agents">for agents</a>
-      <a href="#packages">packages</a>
-    </div>
-    <a class="github-link" href="https://github.com/walterra/ordito" aria-label="GitHub">
-      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.42 7.42 0 0 1 8 3.73c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-      <span>github</span>
-    </a>
-    <button type="button" class="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
-      <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
-      <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
-    </button>
-    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav-links" aria-label="Open menu" title="Menu">
-      <svg class="nav-toggle-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      <svg class="nav-toggle-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </div>
-</nav>
-</div>
+{{SHARED_HEADER}}
 
 <header class="hero">
   <div class="wrap">
@@ -197,10 +169,24 @@
   </div>
 </section>
 
+<section id="examples">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker"><span class="sec-num">05</span> examples — complete ordito apps</div>
+      <h2>see the graph at work.</h2>
+      <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">open a complete ordito application, inspect the state and data flow, then read the source.</p>
+    </div>
+    <div class="example-grid">{{FEATURED_EXAMPLES}}</div>
+    <div class="hero-actions" style="margin-top:18px">
+      <a class="btn btn-ghost" href="/examples">view all examples →</a>
+    </div>
+  </div>
+</section>
+
 <section id="oscillograph">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">05</span> oscillograph — a benchtop instrument, a live graph</div>
+      <div class="kicker"><span class="sec-num">06</span> oscillograph — a benchtop instrument, a live graph</div>
       <h2>turn the knobs. weave the signal.</h2>
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">a simulated digital phosphor oscilloscope with a metal chassis,
       recessed CRT, BNC inputs, and four harmonic layers per channel. every control
@@ -226,7 +212,7 @@
 <section id="forms">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">06</span> forms — schema is the state</div>
+      <div class="kicker"><span class="sec-num">07</span> forms — schema is the state</div>
       <h2>the voight-kampff test.</h2>
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">a fictional blade runner
       conducts a Voight-Kampff test, played back automatically. every control is disabled; underneath,
@@ -255,7 +241,7 @@
 <section id="agents">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">07</span> for agents — where ordito really shines</div>
+      <div class="kicker"><span class="sec-num">08</span> for agents — where ordito really shines</div>
       <h2>give your agent the repo.</h2>
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">ordito was
       built for exactly this handoff: a contract in
@@ -279,7 +265,7 @@
 <section id="packages">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">08</span> the family — {{PACKAGE_COUNT}} first-party packages</div>
+      <div class="kicker"><span class="sec-num">09</span> the family — {{PACKAGE_COUNT}} first-party packages</div>
       <h2>not an ecosystem. a family.</h2>
       <p style="font-size:13px; color:var(--ink-soft); max-width:60ch">every
       package is first-party and peers on core — one shared kernel instance, never
@@ -294,7 +280,7 @@
 <section id="quickstart">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker"><span class="sec-num">09</span> get started</div>
+      <div class="kicker"><span class="sec-num">10</span> get started</div>
       <h2 style="font-size:1.85rem">install and go.</h2>
       <p style="font-size:13.5px; color:var(--ink-soft); max-width:56ch">one
 command, dependency-free core. install it and let your agent build against a

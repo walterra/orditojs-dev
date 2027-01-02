@@ -1,0 +1,49 @@
+---
+import packageData from "../data/packages.json";
+import { createImportMap } from "../import-map";
+import sharedHeader from "../shared-header.html?raw";
+
+interface Props {
+	title: string;
+	description?: string;
+	styles?: string[];
+	scripts?: string[];
+	bodyClass?: string;
+	hideAppThemeToggle?: boolean;
+}
+
+const {
+	title,
+	description = "Interactive ordito examples",
+	styles = [],
+	scripts = [],
+	bodyClass,
+	hideAppThemeToggle = false,
+} = Astro.props;
+const importMap = createImportMap(packageData);
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap" set:html={JSON.stringify(importMap)}></script>
+<script is:inline src="/theme.js"></script>
+<title>{title}</title>
+<meta name="description" content={description}>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+{styles.map((href) => <link rel="stylesheet" href={href} />)}
+{hideAppThemeToggle && <style>#app [data-testid="theme-toggle"]{display:none}</style>}
+</head>
+<body class={bodyClass}>
+<div class="scrim" aria-hidden="true"></div>
+<Fragment set:html={sharedHeader} />
+<slot />
+<script type="module" src="/nav.js"></script>
+{scripts.map((src) => <script type="module" src={src} is:inline></script>)}
+</body>
+</html>

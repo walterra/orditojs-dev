@@ -1,0 +1,21 @@
+{
+  "examples": [
+    {
+      "slug": "million-rows",
+      "title": "1M-row typed-array explorer",
+      "summary": "Filter, sort, and scroll one million rows with zero-copy typed arrays and a virtualized DOM.",
+      "tags": ["typed arrays", "virtualization", "IPC"],
+      "apis": ["resource", "decodeTable", "virtualKeyed"],
+      "dataset": "1,000,000 rows",
+      "live": "/examples/million-rows",
+      "source": "https://github.com/walterra/ordito/tree/main/examples/million-rows",
+      "entry": "/examples/million-rows/src/app.js",
+      "styles": "/examples/million-rows/src/style.css",
+      "data": "/examples/million-rows/data/telemetry.bin",
+      "testId": "million-rows-explorer",
+      "bodyClass": "million-rows-body",
+      "hideAppThemeToggle": true,
+      "featured": true
+    }
+  ]
+}

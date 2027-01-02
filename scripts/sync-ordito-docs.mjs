@@ -1,11 +1,14 @@
+import { existsSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const DEFAULT_ORDITO_DIR = "../ordito";
 export const DEFAULT_ORDITO_REF = "main";
 export const DEFAULT_OUTPUT_DIR = "src/content/docs";
 export const DEFAULT_PACKAGES_OUTPUT = "src/data/packages.json";
+export const DEFAULT_MILLION_ROWS_OUTPUT = "public/examples/million-rows";
 export const ORDITO_REPOSITORY = "walterra/ordito";
 
 const SITE_ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -424,6 +427,24 @@ export async function readPackageManifests(repositoryRoot) {
 	});
 }
 
+async function readExamplesManifest() {
+	const path = join(SITE_ROOT, "src", "data", "examples.json");
+	if (!existsSync(path)) return [];
+	const data = JSON.parse(await readFile(path, "utf8"));
+	return Array.isArray(data.examples) ? data.examples : [];
+}
+
+function interactiveExamplesMarkdown(examples) {
+	if (examples.length === 0) return "";
+	return [
+		"## Full interactive demos",
+		"",
+		"Complete ordito applications live in the [examples gallery](/examples).",
+		"",
+		...examples.map((example) => `- [${example.title}](${example.live}) — ${example.summary}`),
+	].join("\n");
+}
+
 export function packageVersionsMarkdown(packages) {
 	if (packages.length === 0) return "";
 	const rows = packages.map(
@@ -439,6 +460,82 @@ export function packageVersionsMarkdown(packages) {
 		"| --- | --- | --- |",
 		...rows,
 	].join("\n");
+}
+
+async function run(command, args, cwd) {
+	await new Promise((resolve, reject) => {
+		const child = spawn(command, args, { cwd, stdio: "inherit" });
+		child.once("error", reject);
+		child.once("exit", (code, signal) => {
+			if (code === 0) {
+				resolve();
+				return;
+			}
+			reject(new Error(
+				`${command} ${args.join(" ")} failed${signal ? ` (${signal})` : ` with exit code ${code}`}`,
+			));
+		});
+	});
+}
+
+async function runPnpm(args, cwd) {
+	const manifest = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+	const version = manifest.packageManager?.split("@").at(-1);
+	if (!version) throw new Error(`No packageManager version in ${cwd}/package.json`);
+	const npx = process.platform === "win32" ? "npx.cmd" : "npx";
+	await run(npx, ["--yes", `pnpm@${version}`, ...args], cwd);
+}
+
+async function ensureMillionRowsReady(sourceDir) {
+	const coreDist = join(sourceDir, "packages", "core", "dist", "index.js");
+	const exampleCore = join(
+		sourceDir,
+		"examples",
+		"million-rows",
+		"node_modules",
+		"@orditojs",
+		"core",
+		"package.json",
+	);
+	if (!existsSync(exampleCore)) {
+		await runPnpm(["install", "--frozen-lockfile"], sourceDir);
+	}
+	if (!existsSync(coreDist)) {
+		await runPnpm(["--filter", "@orditojs/core", "build"], sourceDir);
+	}
+}
+
+/**
+ * Prepare the million-rows example as a static public demo. The ordito
+ * checkout is allowed to be unbuilt (as it is in the website CI), so install
+ * and build only the core artifacts needed by its deterministic generator.
+ */
+export async function syncMillionRows({
+	sourceDir = resolve(SITE_ROOT, DEFAULT_ORDITO_DIR),
+	outputDir = resolve(SITE_ROOT, DEFAULT_MILLION_ROWS_OUTPUT),
+	ensureReady = true,
+} = {}) {
+	const repositoryRoot = resolve(sourceDir);
+	const script = join(
+		repositoryRoot,
+		"examples",
+		"million-rows",
+		"scripts",
+		"prepare-static.mjs",
+	);
+	if (!existsSync(script)) {
+		return { skipped: true, reason: "example not present", sourceDir: repositoryRoot };
+	}
+	if (ensureReady) await ensureMillionRowsReady(repositoryRoot);
+	const { prepareStatic } = await import(pathToFileURL(script).href);
+	const result = await prepareStatic({
+		destination: resolve(outputDir),
+		basePath: "/examples/million-rows",
+	});
+	// The Astro example layout owns the HTML shell, shared header, import map,
+	// and navigation. Keep only the app's static assets in public/.
+	await rm(join(result.destination, "index.html"), { force: true });
+	return { skipped: false, sourceDir: repositoryRoot, ...result };
 }
 
 /** Copy and rewrite the ordito docs into the generated Astro collection. */
@@ -466,9 +563,10 @@ export async function syncOrditoDocs({
 		throw new Error("The generated package metadata must not overlap the generated docs");
 	}
 
-	const [sourceFiles, packages] = await Promise.all([
+	const [sourceFiles, packages, examples] = await Promise.all([
 		listMarkdownFiles(docsDir),
 		readPackageManifests(repositoryRoot),
+		readExamplesManifest(),
 	]);
 	if (sourceFiles.length === 0) {
 		throw new Error(`No Markdown documentation found in ${docsDir}`);
@@ -492,12 +590,14 @@ export async function syncOrditoDocs({
 		const versionSection = route === "/docs/packages"
 			? packageVersionsMarkdown(packages)
 			: "";
+		const examplesSection = route === "/docs/examples"
+			? interactiveExamplesMarkdown(examples)
+			: "";
+		const suffix = [versionSection, examplesSection].filter(Boolean).join("\n\n");
 		generated.push({
 			relativePath: file.relativePath,
 			route,
-			content: versionSection
-				? `${rewritten.trimEnd()}\n\n${versionSection}\n`
-				: rewritten,
+			content: suffix ? `${rewritten.trimEnd()}\n\n${suffix}\n` : rewritten,
 		});
 	}
 
@@ -578,6 +678,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 			console.log(
 				`Synced ${result.files.length} docs files and ${result.packages.length} package manifests from ${result.docsDir} (ref: ${result.ref})`,
 			);
+			const millionRows = await syncMillionRows({ sourceDir: result.sourceDir });
+			if (millionRows.skipped) {
+				console.log("Million-rows example not present; skipped static demo");
+			} else {
+				console.log(`Prepared million-rows static demo at ${millionRows.destination}`);
+			}
 		}
 	} catch (error) {
 		console.error(`error: ${error.message}`);
