@@ -427,6 +427,24 @@ export async function readPackageManifests(repositoryRoot) {
 	});
 }
 
+async function readExamplesManifest() {
+	const path = join(SITE_ROOT, "src", "data", "examples.json");
+	if (!existsSync(path)) return [];
+	const data = JSON.parse(await readFile(path, "utf8"));
+	return Array.isArray(data.examples) ? data.examples : [];
+}
+
+function interactiveExamplesMarkdown(examples) {
+	if (examples.length === 0) return "";
+	return [
+		"## Full interactive demos",
+		"",
+		"Complete ordito applications live in the [examples gallery](/examples).",
+		"",
+		...examples.map((example) => `- [${example.title}](${example.live}) — ${example.summary}`),
+	].join("\n");
+}
+
 export function packageVersionsMarkdown(packages) {
 	if (packages.length === 0) return "";
 	const rows = packages.map(
@@ -487,27 +505,6 @@ async function ensureMillionRowsReady(sourceDir) {
 	}
 }
 
-async function addSharedHeader(destination) {
-	const path = join(destination, "index.html");
-	let html = await readFile(path, "utf8");
-	const header = await readFile(join(SITE_ROOT, "src", "shared-header.html"), "utf8");
-	const appStyles = /<link rel="stylesheet" href="[^"]*src\/style\.css" \/>/;
-	const stylesMatch = html.match(appStyles);
-	if (stylesMatch === null) throw new Error("Could not find the demo stylesheet in index.html");
-	html = html.replace(
-		stylesMatch[0],
-		`<link rel="stylesheet" href="/styles.css" />\n  <style>#app [data-testid="theme-toggle"]{display:none}</style>\n  ${stylesMatch[0]}`,
-	);
-	const body = /<body[^>]*>/;
-	const bodyMatch = html.match(body);
-	if (bodyMatch === null) throw new Error("Could not find the demo body in index.html");
-	html = html.replace(
-		bodyMatch[0],
-		`${bodyMatch[0]}\n<div class="scrim" aria-hidden="true"></div>\n${header}\n  <script type="module" src="/nav.js"></script>`,
-	);
-	await writeFile(path, html);
-}
-
 /**
  * Prepare the million-rows example as a static public demo. The ordito
  * checkout is allowed to be unbuilt (as it is in the website CI), so install
@@ -535,7 +532,9 @@ export async function syncMillionRows({
 		destination: resolve(outputDir),
 		basePath: "/examples/million-rows",
 	});
-	await addSharedHeader(result.destination);
+	// The Astro example layout owns the HTML shell, shared header, import map,
+	// and navigation. Keep only the app's static assets in public/.
+	await rm(join(result.destination, "index.html"), { force: true });
 	return { skipped: false, sourceDir: repositoryRoot, ...result };
 }
 
@@ -564,9 +563,10 @@ export async function syncOrditoDocs({
 		throw new Error("The generated package metadata must not overlap the generated docs");
 	}
 
-	const [sourceFiles, packages] = await Promise.all([
+	const [sourceFiles, packages, examples] = await Promise.all([
 		listMarkdownFiles(docsDir),
 		readPackageManifests(repositoryRoot),
+		readExamplesManifest(),
 	]);
 	if (sourceFiles.length === 0) {
 		throw new Error(`No Markdown documentation found in ${docsDir}`);
@@ -590,12 +590,14 @@ export async function syncOrditoDocs({
 		const versionSection = route === "/docs/packages"
 			? packageVersionsMarkdown(packages)
 			: "";
+		const examplesSection = route === "/docs/examples"
+			? interactiveExamplesMarkdown(examples)
+			: "";
+		const suffix = [versionSection, examplesSection].filter(Boolean).join("\n\n");
 		generated.push({
 			relativePath: file.relativePath,
 			route,
-			content: versionSection
-				? `${rewritten.trimEnd()}\n\n${versionSection}\n`
-				: rewritten,
+			content: suffix ? `${rewritten.trimEnd()}\n\n${suffix}\n` : rewritten,
 		});
 	}
 

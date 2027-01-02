@@ -90,22 +90,33 @@ sync after package releases or when previewing another ref. Set
 `ORDITO_PACKAGES_OUTPUT` (or pass `--packages-output`) to override the metadata
 file path for a local validation run.
 
-### Million-rows demo
+### Interactive examples
+
+`src/data/examples.json` is the manifest for the `/examples` gallery, the
+featured cards on the landing page, and the interactive-demo links appended to
+`/docs/examples`. Each entry describes the title, summary, tags, APIs, dataset,
+live/source links, and optional asset paths. Add an entry to include another
+example; `src/pages/examples/[slug].astro` generates its route from the same
+manifest.
 
 When the ordito checkout contains `examples/million-rows`, the same sync also
 prepares `public/examples/million-rows/` (ignored by Git) using the example's
-website-mode static preparation. The demo is available at
-`/examples/million-rows` and uses the site's existing `/ordito-core.js` and
-`/theme.js` facades. Absolute asset URLs keep it working with Astro's
-`trailingSlash: never`. The prepared page also includes the shared docs header,
-site stylesheet, and `nav.js`, so home and documentation navigation work from
-the demo.
+website-mode static preparation. The sync keeps only the static assets;
+`src/layouts/ExampleLayout.astro` and the dynamic example route provide the HTML
+shell, shared global header, site stylesheet, `nav.js`, and import map. The demo
+is available at `/examples/million-rows` without a trailing slash and uses the
+site's existing `/ordito-core.js` and `/theme.js` facades. Absolute asset URLs
+keep it working with Astro's `trailingSlash: never`.
 
 The ordito checkout does not need to be built beforehand. If its core
 dependencies or `packages/core/dist` are missing, the sync runs
 `pnpm install --frozen-lockfile` and `pnpm --filter @orditojs/core build` in
 that checkout before generating the deterministic dataset. This keeps the
 existing website CI workflow unchanged.
+
+The global header is shared by the landing page, documentation, gallery, and
+demo pages: **ordito** links home on the left, with **docs**, **examples**,
+**GitHub**, and the theme control on the right.
 
 ## Checks
 

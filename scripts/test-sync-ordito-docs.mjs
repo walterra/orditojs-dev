@@ -230,14 +230,15 @@ test("skips the million-rows demo when the ordito checkout does not contain it",
 	assert.equal(existsSync(paths.examplesOutput), false);
 });
 
-test("prepares the million-rows static demo through the ordito preparation entry point", async (t) => {
+test("prepares million-rows assets without a standalone HTML shell", async (t) => {
 	const paths = await fixture(t);
 	await putFiles(paths.sourceDir, {
 		"examples/million-rows/scripts/prepare-static.mjs": `
 			import { mkdir, writeFile } from "node:fs/promises";
-			export async function prepareStatic({ destination, basePath }) {
-				await mkdir(destination, { recursive: true });
-				await writeFile(destination + "/index.html", '<!doctype html><html><head><link rel="stylesheet" href="' + basePath + '/src/style.css" /></head><body class="million-rows-body"><div id="app"></div><script type="module" src="' + basePath + '/src/app.js"></script></body></html>');
+			export async function prepareStatic({ destination }) {
+				await mkdir(destination + "/src", { recursive: true });
+				await writeFile(destination + "/index.html", "standalone shell");
+				await writeFile(destination + "/src/app.js", "export {};");
 				return { destination, data: destination + "/data/telemetry.bin" };
 			}
 		`,
@@ -249,22 +250,33 @@ test("prepares the million-rows static demo through the ordito preparation entry
 	});
 	assert.equal(result.skipped, false);
 	assert.equal(result.destination, paths.examplesOutput);
-	const html = await readFile(join(paths.examplesOutput, "index.html"), "utf8");
-	assert.match(html, /data-ordito-header="docs"/);
-	assert.match(html, /href="\/styles\.css"/);
-	assert.match(html, /src="\/nav\.js"/);
-	assert.match(html, /#app \[data-testid="theme-toggle"\]/);
-	assert.match(html, /href="\/examples\/million-rows"/);
+	assert.equal(existsSync(join(paths.examplesOutput, "index.html")), false);
+	assert.equal(
+		await readFile(join(paths.examplesOutput, "src", "app.js"), "utf8"),
+		"export {};",
+	);
 });
 
-test("million-rows navigation uses Astro's slash-less route", async () => {
-	for (const path of [
-		"../public/nav.js",
-		"../src/templates/site.html",
-		"../src/shared-header.html",
-	]) {
+test("shared navigation uses global docs and examples routes", async () => {
+	for (const path of ["../public/nav.js", "../src/shared-header.html"]) {
 		const text = await readFile(new URL(path, import.meta.url), "utf8");
-		assert.match(text, /examples\/million-rows/);
-		assert.doesNotMatch(text, /examples\/million-rows\//);
+		assert.match(text, /docs/);
+		assert.match(text, /examples/);
+		assert.doesNotMatch(text, /1M rows/);
+		assert.doesNotMatch(text, /examples\/million-rows/);
 	}
+	const landing = await readFile(new URL("../src/templates/site.html", import.meta.url), "utf8");
+	assert.match(landing, /{{SHARED_HEADER}}/);
+	assert.doesNotMatch(landing, /1M rows/);
+});
+
+test("adds the interactive gallery and demo links to the docs examples page", async (t) => {
+	const paths = await fixture(t);
+	await putFiles(paths.sourceDir, {
+		"docs/examples.md": "# Repository examples",
+	});
+	await syncOrditoDocs({ ...paths, ref: "main" });
+	const markdown = await readFile(join(paths.outputDir, "examples.md"), "utf8");
+	assert.match(markdown, /\[examples gallery\]\(\/examples\)/);
+	assert.match(markdown, /\[1M-row typed-array explorer\]\(\/examples\/million-rows\)/);
 });

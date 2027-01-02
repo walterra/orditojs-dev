@@ -1,0 +1,31 @@
+---
+import ExampleLayout from "../../layouts/ExampleLayout.astro";
+import exampleData from "../../data/examples.json";
+
+export function getStaticPaths() {
+	return exampleData.examples.map((example) => ({
+		params: { slug: example.slug },
+		props: { example },
+	}));
+}
+
+const { example } = Astro.props;
+const styles = example.styles ? [example.styles] : [];
+const scripts = example.entry ? [example.entry] : [];
+---
+
+<ExampleLayout
+	title={`${example.title} — ordito`}
+	description={example.summary}
+	styles={styles}
+	scripts={scripts}
+	bodyClass={example.bodyClass}
+	hideAppThemeToggle={example.hideAppThemeToggle ?? false}
+>
+	<div
+		id="app"
+		data-ordito-explorer
+		data-testid={example.testId ?? example.slug}
+		data-telemetry-url={example.data}
+	></div>
+</ExampleLayout>

@@ -1,0 +1,58 @@
+---
+import ExampleLayout from "../../layouts/ExampleLayout.astro";
+import exampleData from "../../data/examples.json";
+
+const examples = exampleData.examples;
+---
+
+<ExampleLayout
+	title="Examples — ordito"
+	description="Interactive ordito applications: reactive data, forms, virtualization, and more."
+>
+	<main class="wrap examples-page">
+		<div class="kicker">ordito / examples</div>
+		<h1>Interactive examples</h1>
+		<p class="lede">
+			Complete ordito applications, not just snippets. Explore the state,
+			data flow, and DOM behavior in each demo, then open the source.
+		</p>
+		<div class="example-grid">
+			{examples.map((example) => (
+				<article class="example-card">
+					<div class="label accent-label">{example.dataset ?? "interactive"}</div>
+					<h2><a href={example.live}>{example.title}</a></h2>
+					<p>{example.summary}</p>
+					<div class="example-apis">{example.apis.join(" · ")}</div>
+					<div class="example-tags">
+						{example.tags.map((tag) => <span>{tag}</span>)}
+					</div>
+					<div class="example-card-footer">
+						<a class="btn btn-primary" href={example.live}>open demo</a>
+						<a class="btn btn-ghost" href={example.source}>source</a>
+					</div>
+				</article>
+			))}
+		</div>
+	</main>
+</ExampleLayout>
+
+<style>
+	.examples-page {
+		padding-top: 42px;
+		padding-bottom: 64px;
+	}
+	.examples-page h1 {
+		margin: 14px 0;
+		font-size: clamp(2rem, 4vw, 3rem);
+		line-height: 1.08;
+	}
+	.examples-page .lede {
+		max-width: 65ch;
+		color: var(--ink-soft);
+		font-size: 14.5px;
+		line-height: 1.6;
+	}
+	.examples-page .example-grid {
+		margin-top: 28px;
+	}
+</style>
