@@ -32,7 +32,18 @@ export function docsTitle(entry: DocsEntryLike): string {
 	return heading || docsSlug(entry) || "ordito documentation";
 }
 
-const navigationOrder = ["", "getting-started", "core-concepts", "packages", "api", "examples"];
+const navigationOrder = [
+	"",
+	"getting-started",
+	"core-concepts",
+	"packages",
+	"host-theming",
+	"agent-host-integration",
+	"recipes/pi-roam",
+	"recipes/kibana-eui",
+	"api",
+	"examples",
+];
 
 export function sortDocsEntries<T extends DocsEntryLike>(entries: T[]): T[] {
 	return [...entries].sort((a, b) => {

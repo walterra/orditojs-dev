@@ -85,8 +85,11 @@ ref. External links are left unchanged.
 
 The generated package metadata drives the landing page's latest-core hero badge,
 per-package version cards, and demo import map. The generated `/docs/packages`
-page also includes a package versions table. Versions follow the selected ordito ref, so rerun the
-sync after package releases or when previewing another ref. Set
+page also includes a package versions table. Host theming and host-specific
+recipes are synced from `docs/host-theming.md`, `docs/agent-host-integration.md`,
+and `docs/recipes/`; generated files remain ignored. Versions follow the selected
+ordito ref, so rerun the sync after package releases or when previewing another
+ref. Set
 `ORDITO_PACKAGES_OUTPUT` (or pass `--packages-output`) to override the metadata
 file path for a local validation run.
 

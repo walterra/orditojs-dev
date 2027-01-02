@@ -120,6 +120,25 @@ test("maps index files to docs home and nested index routes", async (t) => {
 	assert.ok(guide.includes("[Home](/docs#top)"));
 });
 
+test("syncs host theming and host recipe routes", async (t) => {
+	const paths = await fixture(t);
+	await putFiles(paths.sourceDir, {
+		"docs/index.md": "[Host theming](host-theming.md)\n[Pi Roam](recipes/pi-roam.md)",
+		"docs/host-theming.md": "# Host theming",
+		"docs/agent-host-integration.md": "[Host theming](host-theming.md)",
+		"docs/recipes/pi-roam.md": "# Pi Roam",
+		"docs/recipes/kibana-eui.md": "# Kibana/EUI",
+	});
+
+	await syncOrditoDocs(paths);
+	const home = await readFile(join(paths.outputDir, "index.md"), "utf8");
+	assert.match(home, /\]\(\/docs\/host-theming\)/);
+	assert.match(home, /\]\(\/docs\/recipes\/pi-roam\)/);
+	const agent = await readFile(join(paths.outputDir, "agent-host-integration.md"), "utf8");
+	assert.match(agent, /\]\(\/docs\/host-theming\)/);
+	assert.match(await readFile(join(paths.outputDir, "recipes/kibana-eui.md"), "utf8"), /# Kibana\/EUI/);
+});
+
 test("supports reference links and leaves code examples untouched", () => {
 	const markdown = [
 		"[README][repo]",
