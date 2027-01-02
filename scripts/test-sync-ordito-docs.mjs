@@ -13,6 +13,7 @@ import {
 	syncMillionRows,
 } from "./sync-ordito-docs.mjs";
 import { createImportMap } from "../src/import-map.ts";
+import { groupDocsEntries } from "../src/docs-utils.ts";
 
 async function fixture(t) {
 	const root = await mkdtemp(join(tmpdir(), "ordito-sync-"));
@@ -206,6 +207,45 @@ test("generates package metadata and a versions table from package manifests", a
 	assert.ok(packagesDoc.includes("| `@orditojs/core` | `0.11.3` |"));
 	assert.ok(packagesDoc.includes("| `@orditojs/arrow` | `0.1.4` |"));
 	assert.ok(packagesDoc.includes("[npm](https://www.npmjs.com/package/@orditojs/core)"));
+});
+
+test("groups general guides and nests host recipes without dropping entries", () => {
+	const entries = [
+		{ id: "examples" },
+		{ id: "recipes/pi-roam" },
+		{ id: "host-theming" },
+		{ id: "getting-started" },
+		{ id: "agent-host-integration" },
+		{ id: "recipes/kibana-eui" },
+		{ id: "api" },
+		{ id: "core-concepts" },
+		{ id: "packages" },
+		{ id: "" },
+		{ id: "future-guide" },
+	];
+	const groups = groupDocsEntries(entries);
+	assert.deepEqual(groups.map((group) => group.label), [
+		"Guides",
+		"Theming & host integration",
+		"Other",
+	]);
+	assert.deepEqual(groups[0].entries.map((entry) => entry.id), [
+		"",
+		"getting-started",
+		"core-concepts",
+		"packages",
+		"api",
+		"examples",
+	]);
+	assert.deepEqual(groups[1].entries.map((entry) => entry.id), [
+		"host-theming",
+		"agent-host-integration",
+	]);
+	assert.deepEqual(groups[1].nested?.[0].entries.map((entry) => entry.id), [
+		"recipes/pi-roam",
+		"recipes/kibana-eui",
+	]);
+	assert.deepEqual(groups[2].entries.map((entry) => entry.id), ["future-guide"]);
 });
 
 test("accepts source, output, and ref through CLI/environment options", () => {
