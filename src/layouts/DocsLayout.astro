@@ -62,6 +62,10 @@ const importMap = createImportMap(packageData);
 .docs-prose ul,.docs-prose ol{margin:0 0 18px;padding-left:24px}
 .docs-prose li{margin:6px 0;padding-left:3px}
 .docs-prose li::marker{color:var(--accent)}
+.docs-prose ul.contains-task-list{padding-left:0;list-style:none}
+.docs-prose li.task-list-item{padding-left:0;list-style:none}
+.docs-prose li.task-list-item::marker{content:""}
+.docs-prose li.task-list-item>input[type="checkbox"]{margin:0 8px 0 0;vertical-align:middle;accent-color:var(--accent)}
 .docs-prose a{color:var(--accent);text-decoration:underline;text-decoration-color:var(--hairline-strong);text-underline-offset:3px;overflow-wrap:anywhere}
 .docs-prose a:hover{text-decoration-color:var(--accent)}
 .docs-prose strong{color:var(--ink);font-weight:600}
